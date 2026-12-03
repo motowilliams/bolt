@@ -9,7 +9,7 @@ Write-Host "Restoring NuGet packages..." -ForegroundColor Cyan
 if ($BoltConfig.DotNetToolPath) {
     $dotnetToolPath = $BoltConfig.DotNetToolPath
     if (-not (Test-Path -Path $dotnetToolPath -PathType Leaf)) {
-        Write-Error ".NET SDK not found at configured path: $dotnetToolPath. Please check DotNetToolPath in bolt.config.json or install .NET SDK: https://dotnet.microsoft.com/download"
+        Write-Error ".NET SDK not found at configured path: $dotnetToolPath. Please check DotNetToolPath in bolt.settings.json or install .NET SDK: https://dotnet.microsoft.com/download"
         exit 1
     }
     $dotnetCmd = $dotnetToolPath
@@ -23,7 +23,7 @@ else {
     if (-not $dotnetCmdObj) {
         $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
         if (-not $dockerCmd) {
-            Write-Error ".NET SDK not found and Docker is not available. Please install .NET SDK: https://dotnet.microsoft.com/download, Docker: https://docs.docker.com/get-docker/, or configure DotNetToolPath in bolt.config.json"
+            Write-Error ".NET SDK not found and Docker is not available. Please install .NET SDK: https://dotnet.microsoft.com/download, Docker: https://docs.docker.com/get-docker/, or configure DotNetToolPath in bolt.settings.json"
             exit 1
         }
         
@@ -43,7 +43,7 @@ if ($BoltConfig -and $BoltConfig.DotNetPath) {
     $dotnetPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.DotNetPath
 }
 else {
-    Write-Error "DotNetPath not configured in bolt.config.json. Please add 'DotNetPath' property pointing to your .NET source files."
+    Write-Error "DotNetPath not configured in bolt.settings.json. Please add 'DotNetPath' property pointing to your .NET source files."
     exit 1
 }
 

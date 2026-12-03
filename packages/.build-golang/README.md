@@ -55,7 +55,7 @@ With namespaced installation, tasks are prefixed: `golang-format`, `golang-lint`
 
 ### Custom Go Project Directory
 
-Configure the path to your Go files using `bolt.config.json`:
+Configure the path to your Go files using `bolt.settings.json`:
 
 ```json
 {
@@ -203,7 +203,7 @@ myproject/
 │   ├── Invoke-Test.ps1
 │   └── Invoke-Build.ps1
 ├── bolt.ps1                   # Bolt orchestrator
-├── bolt.config.json           # Optional configuration
+├── bolt.settings.json           # Optional configuration
 └── src/                       # Your Go code (configurable)
     ├── go.mod
     ├── main.go
@@ -233,7 +233,7 @@ Error: `Go CLI not found. Please install: https://go.dev/doc/install`
 **Solution**:
 1. **Install Go**: https://go.dev/doc/install
 2. **Verify installation**: `go version`
-3. **Configure explicit path**: Add `GoToolPath` to `bolt.config.json`
+3. **Configure explicit path**: Add `GoToolPath` to `bolt.settings.json`
 4. **Use Docker**: Install Docker for automatic fallback
 
 ### No Go files found
@@ -241,7 +241,7 @@ Error: `Go CLI not found. Please install: https://go.dev/doc/install`
 Warning: `No Go files found to format/lint/test.`
 
 **Solution**: 
-1. Check your `bolt.config.json` if you're using a custom path
+1. Check your `bolt.settings.json` if you're using a custom path
 2. Ensure your Go files are in the expected directory
 3. Verify the path is relative to your project root
 

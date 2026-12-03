@@ -8,7 +8,7 @@ Write-Host "Formatting Bicep files..." -ForegroundColor Cyan
 if ($BoltConfig.BicepToolPath) {
     $bicepToolPath = $BoltConfig.BicepToolPath
     if (-not (Test-Path -Path $bicepToolPath -PathType Leaf)) {
-        Write-Error "Bicep CLI not found at configured path: $bicepToolPath. Please check BicepToolPath in bolt.config.json or install Bicep: https://aka.ms/bicep-install"
+        Write-Error "Bicep CLI not found at configured path: $bicepToolPath. Please check BicepToolPath in bolt.settings.json or install Bicep: https://aka.ms/bicep-install"
         exit 1
     }
     $bicepCmd = $bicepToolPath
@@ -17,7 +17,7 @@ else {
     # Fall back to PATH search
     $bicepCmdObj = Get-Command bicep -ErrorAction SilentlyContinue
     if (-not $bicepCmdObj) {
-        Write-Error "Bicep CLI not found. Please install: https://aka.ms/bicep-install or configure BicepToolPath in bolt.config.json"
+        Write-Error "Bicep CLI not found. Please install: https://aka.ms/bicep-install or configure BicepToolPath in bolt.settings.json"
         exit 1
     }
     $bicepCmd = "bicep"
@@ -30,7 +30,7 @@ if ($BoltConfig.BicepPath) {
     $iacPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.BicepPath
 }
 else {
-    Write-Error "BicepPath not configured in bolt.config.json. Please add 'BicepPath' property pointing to your Bicep source files."
+    Write-Error "BicepPath not configured in bolt.settings.json. Please add 'BicepPath' property pointing to your Bicep source files."
     exit 1
 }
 $bicepFiles = Get-ChildItem -Path $iacPath -Filter "*.bicep" -Recurse -File -Force -ErrorAction SilentlyContinue

@@ -120,14 +120,14 @@ Tasks in a dependency chain do **NOT** pass pipeline objects to each other. Each
 **Why**: Bolt uses `Invoke-Task` recursively for dependencies. Each task's return value is boolean (success/failure), not pipeline objects. Dependencies execute for orchestration purposes (ensuring prerequisites run first), not for data flow.
 
 **If you need data sharing between tasks**:
-- **Use `bolt.config.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
+- **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
 - Use files (write/read from disk)
 - Use environment variables (`$env:VARIABLE_NAME`)
 - Design tasks as independent operations, not pipelines
 
 **Configuration Variables:**
 
-The recommended way to pass data to tasks is through `bolt.config.json`:
+The recommended way to pass data to tasks is through `bolt.settings.json`:
 
 ```powershell
 # Add configuration variables
@@ -142,7 +142,7 @@ $subscriptionId = $BoltConfig.Azure.SubscriptionId
 
 All tasks automatically receive a `$BoltConfig` variable with:
 - **Built-in variables**: `ProjectRoot`, `TaskDirectory`, `TaskDirectoryPath`, `TaskName`, `TaskScriptRoot`, `GitRoot`, `GitBranch`, `Colors`
-- **User-defined variables**: Any variables from `bolt.config.json`
+- **User-defined variables**: Any variables from `bolt.settings.json`
 
 See "Variable System" section below for full details.
 
@@ -171,7 +171,7 @@ param(
 **Current limitation**: Bolt collects remaining arguments as an array and splats them to your task script. PowerShell array splatting only works for positional parameters, not named ones (hashtable splatting is required for named parameters, which would require parsing the argument structure).
 
 **Recommended patterns for dynamic behavior**:
-1. **Use `bolt.config.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
+1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
 2. **Use environment variables** - For CI/CD or system-level settings: `$env:VARIABLE_NAME`
 3. **Use configuration files** - Load from JSON/YAML/XML in your task as needed
 
@@ -191,7 +191,7 @@ Write-Host "Running your task..." -ForegroundColor Cyan
 
 # Access configuration variables via $BoltConfig
 $projectRoot = $BoltConfig.ProjectRoot
-$customSetting = $BoltConfig.CustomSetting  # From bolt.config.json
+$customSetting = $BoltConfig.CustomSetting  # From bolt.settings.json
 
 # Your task logic here
 $success = $true
@@ -227,7 +227,7 @@ $BoltConfig.GitBranch          # Current git branch (if in a git repo)
 $BoltConfig.Colors             # Hashtable with color theme
 ```
 
-**User-Defined Variables** (from `bolt.config.json`):
+**User-Defined Variables** (from `bolt.settings.json`):
 ```powershell
 # Simple values
 $BoltConfig.SourcePath        # From: { "SourcePath": "src" }
@@ -265,7 +265,7 @@ $BoltConfig.Azure.ResourceGroup    # From: { "Azure": { "ResourceGroup": "..." }
 
 #### **Configuration File Format**
 
-The `bolt.config.json` file uses standard JSON:
+The `bolt.settings.json` file uses standard JSON:
 
 ```json
 {
@@ -289,8 +289,8 @@ The `bolt.config.json` file uses standard JSON:
 - Created automatically when using `-AddVariable` if it doesn't exist
 
 **Schema Validation:**
-- Schema available in `bolt.config.schema.json` for IDE IntelliSense
-- Example configuration in `bolt.config.example.json`
+- Schema available in `bolt.settings.schema.json` for IDE IntelliSense
+- Example configuration in `bolt.settings.example.json`
 
 #### **Task Development Best Practices**
 
@@ -664,7 +664,7 @@ Copy-Item -Path "packages/.build-<toolchain>/Invoke-*.ps1" -Destination ".build/
 
 ## Configuration
 
-Customize paths via `bolt.config.json`:
+Customize paths via `bolt.settings.json`:
 
 ```json
 {
@@ -746,7 +746,7 @@ Run tests with: `Invoke-Pester -Tag <Toolchain>-Tasks`
 ### Added
 - **<Toolchain> Starter Package**: Complete workflow package (`packages/.build-<toolchain>`)
   - Tasks: format, lint, test, build
-  - Configuration support via `bolt.config.json`
+  - Configuration support via `bolt.settings.json`
   - Cross-platform support
   - Test suite: XX tests tagged `<Toolchain>-Tasks`
 ```

@@ -446,7 +446,7 @@ Contributions welcome! This is a self-contained build system - keep it simple an
 1. **Keep `bolt.ps1`**: The orchestrator rarely needs modification
 2. **Modify tasks in `.build/`**: Edit existing tasks or add new ones
 3. **Install package starters**: Use pre-built collections for your toolchain
-4. **Update configuration**: Edit `bolt.config.json` for project settings
+4. **Update configuration**: Edit `bolt.settings.json` for project settings
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for complete guidelines.
 

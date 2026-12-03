@@ -255,13 +255,13 @@ Tasks in a dependency chain do **NOT** pass pipeline objects to each other:
 - Use environment variables (`$env:VARIABLE_NAME`)
 - Design tasks as independent operations
 
-### Configuration Management with `bolt.config.json`
+### Configuration Management with `bolt.settings.json`
 
-**The recommended way to manage project-level settings** is through `bolt.config.json`:
+**The recommended way to manage project-level settings** is through `bolt.settings.json` (the legacy name `bolt.config.json` is still supported):
 
 ```powershell
 # Create a configuration file (manually or via -AddVariable)
-echo '{ "SourcePath": "src", "Environment": "dev" }' > bolt.config.json
+echo '{ "SourcePath": "src", "Environment": "dev" }' > bolt.settings.json
 
 # Or use the CLI
 .\bolt.ps1 -AddVariable -Name "SourcePath" -Value "src"
@@ -298,13 +298,13 @@ exit 0
 - `GitBranch` - Current git branch (if in a git repo)
 - `Colors` - Hashtable with color theme (e.g., `$BoltConfig.Colors.Header`)
 
-**User-defined variables** (from `bolt.config.json`):
+**User-defined variables** (from `bolt.settings.json`):
 - Any variables you add via `-AddVariable` or by editing the JSON file
 - Accessed via `$BoltConfig.YourVariableName`
 - Supports nested values with dot notation (e.g., `$BoltConfig.Azure.SubscriptionId`)
 
 **Configuration file location**:
-- Searches upward from current directory to find `bolt.config.json`
+- Searches upward from current directory to find `bolt.settings.json`
 - Same search behavior as `.build/` directory discovery
 - Create in your project root for project-wide settings
 
@@ -323,7 +323,7 @@ exit 0
 .\bolt.ps1 -RemoveVariable -VariableName "Nested.Value"  # Removes nested property
 ```
 
-**Example `bolt.config.json`**:
+**Example `bolt.settings.json`**:
 
 ```json
 {
@@ -362,7 +362,7 @@ param(
 ```
 
 **Recommended patterns for dynamic behavior**:
-1. **Use `bolt.config.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
+1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
 2. **Use environment variables** - For CI/CD or system-level settings: `$env:VARIABLE_NAME`
 3. **Use configuration files** - Load from JSON/YAML/XML in your task as needed
 

@@ -9,7 +9,7 @@ Write-Host "Generating Terraform execution plan..." -ForegroundColor Cyan
 if ($BoltConfig.TerraformToolPath) {
     $terraformToolPath = $BoltConfig.TerraformToolPath
     if (-not (Test-Path -Path $terraformToolPath -PathType Leaf)) {
-        Write-Error "Terraform CLI not found at configured path: $terraformToolPath. Please check TerraformToolPath in bolt.config.json or install Terraform: https://developer.hashicorp.com/terraform/downloads"
+        Write-Error "Terraform CLI not found at configured path: $terraformToolPath. Please check TerraformToolPath in bolt.settings.json or install Terraform: https://developer.hashicorp.com/terraform/downloads"
         exit 1
     }
     $terraformCmd = $terraformToolPath
@@ -23,7 +23,7 @@ else {
     if (-not $terraformCmdObj) {
         $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
         if (-not $dockerCmd) {
-            Write-Error "Terraform CLI not found and Docker is not available. Please install Terraform: https://developer.hashicorp.com/terraform/downloads, Docker: https://docs.docker.com/get-docker/, or configure TerraformToolPath in bolt.config.json"
+            Write-Error "Terraform CLI not found and Docker is not available. Please install Terraform: https://developer.hashicorp.com/terraform/downloads, Docker: https://docs.docker.com/get-docker/, or configure TerraformToolPath in bolt.settings.json"
             exit 1
         }
         
@@ -47,7 +47,7 @@ elseif ($BoltConfig -and $BoltConfig.IacPath) {
     $tfPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.IacPath
 }
 else {
-    Write-Error "TerraformPath not configured in bolt.config.json. Please add 'TerraformPath' property pointing to your Terraform source files."
+    Write-Error "TerraformPath not configured in bolt.settings.json. Please add 'TerraformPath' property pointing to your Terraform source files."
     exit 1
 }
 

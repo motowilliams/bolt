@@ -1,4 +1,4 @@
 {
-  "$schema": "../../bolt.config.schema.json",
+  "$schema": "../../bolt.settings.schema.json",
   "TerraformPath": "packages/.build-terraform/tests/tf"
 }

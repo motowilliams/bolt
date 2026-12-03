@@ -9,7 +9,7 @@ Write-Host "Formatting Go files..." -ForegroundColor Cyan
 if ($BoltConfig.GoToolPath) {
     $goToolPath = $BoltConfig.GoToolPath
     if (-not (Test-Path -Path $goToolPath -PathType Leaf)) {
-        Write-Error "Go CLI not found at configured path: $goToolPath. Please check GoToolPath in bolt.config.json or install Go: https://go.dev/doc/install"
+        Write-Error "Go CLI not found at configured path: $goToolPath. Please check GoToolPath in bolt.settings.json or install Go: https://go.dev/doc/install"
         exit 1
     }
     $goCmd = $goToolPath
@@ -22,7 +22,7 @@ else {
         # If go not found, check for Docker
         $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
         if (-not $dockerCmd) {
-            Write-Error "Go CLI not found and Docker is not available. Please install Go: https://go.dev/doc/install, Docker: https://docs.docker.com/get-docker/, or configure GoToolPath in bolt.config.json"
+            Write-Error "Go CLI not found and Docker is not available. Please install Go: https://go.dev/doc/install, Docker: https://docs.docker.com/get-docker/, or configure GoToolPath in bolt.settings.json"
             exit 1
         }
 
@@ -40,7 +40,7 @@ if ($BoltConfig.GoPath) {
     $goPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.GoPath
 }
 else {
-    Write-Error "GoPath not configured in bolt.config.json. Please add 'GoPath' property pointing to your Go source files."
+    Write-Error "GoPath not configured in bolt.settings.json. Please add 'GoPath' property pointing to your Go source files."
     exit 1
 }
 

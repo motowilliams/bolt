@@ -1,4 +1,4 @@
 {
-  "$schema": "../../bolt.config.schema.json",
+  "$schema": "../../bolt.settings.schema.json",
   "DotNetPath": "packages/.build-dotnet/tests"
 }

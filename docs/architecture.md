@@ -405,7 +405,7 @@ Execution order: `format` → `lint` → `build`
 
 When external tasks execute, Bolt injects:
 
-1. **`$BoltConfig` object**: Project configuration from `bolt.config.json`
+1. **`$BoltConfig` object**: Project configuration from `bolt.settings.json`
 2. **Utility functions**: Helper functions like `Get-TaskConfig`, `Get-ProjectRoot`
 3. **Context variables**: `$TaskScriptRoot` pointing to task's directory
 
@@ -503,7 +503,7 @@ $files | ForEach-Object -Parallel {
 
 **What to Use Instead:**
 
-1. **`bolt.config.json` (Recommended)** - Type-safe configuration:
+1. **`bolt.settings.json` (Recommended)** - Type-safe configuration:
    ```json
    {
      "Azure": {
@@ -522,7 +522,7 @@ $files | ForEach-Object -Parallel {
 
 3. **Configuration Files** - Load JSON/YAML/XML in your task scripts as needed.
 
-**Design Decision:** Configuration should be declarative (config files) not imperative (command-line arguments). Type safety and validation through `bolt.config.json` provide more value than CLI convenience.
+**Design Decision:** Configuration should be declarative (config files) not imperative (command-line arguments). Type safety and validation through `bolt.settings.json` provide more value than CLI convenience.
 
 ---
 

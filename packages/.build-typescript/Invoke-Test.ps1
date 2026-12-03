@@ -11,7 +11,7 @@ Write-Host "Running TypeScript tests..." -ForegroundColor Cyan
 if ($BoltConfig.NodeToolPath) {
     $nodeToolPath = $BoltConfig.NodeToolPath
     if (-not (Test-Path -Path $nodeToolPath -PathType Leaf)) {
-        Write-Error "Node.js not found at configured path: $nodeToolPath. Please check NodeToolPath in bolt.config.json or install Node.js: https://nodejs.org/"
+        Write-Error "Node.js not found at configured path: $nodeToolPath. Please check NodeToolPath in bolt.settings.json or install Node.js: https://nodejs.org/"
         exit 1
     }
     # When using custom node path, derive npm path
@@ -34,7 +34,7 @@ else {
     if (-not $npmCmdObj) {
         $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
         if (-not $dockerCmd) {
-            Write-Error "Node.js/npm not found and Docker is not available. Please install Node.js: https://nodejs.org/, Docker: https://docs.docker.com/get-docker/, or configure NodeToolPath in bolt.config.json"
+            Write-Error "Node.js/npm not found and Docker is not available. Please install Node.js: https://nodejs.org/, Docker: https://docs.docker.com/get-docker/, or configure NodeToolPath in bolt.settings.json"
             exit 1
         }
         
@@ -54,7 +54,7 @@ if ($BoltConfig -and $BoltConfig.TypeScriptPath) {
     $tsPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.TypeScriptPath
 }
 else {
-    Write-Error "TypeScriptPath not configured in bolt.config.json. Please add 'TypeScriptPath' property pointing to your TypeScript source files."
+    Write-Error "TypeScriptPath not configured in bolt.settings.json. Please add 'TypeScriptPath' property pointing to your TypeScript source files."
     exit 1
 }
 

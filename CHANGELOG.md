@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
 
 ### Changed
+- **Config file name**: Bolt now prefers `bolt.settings.json` over `bolt.config.json`
+  - Sorts after `bolt.ps1`, so `bo<Tab>` completes the script instead of the config file
+  - Legacy `bolt.config.json` is still read (and saved to if it already exists); `bolt.settings.json` wins when both exist
 - **Golang Starter Package**: Added Docker fallback support and enhanced format task
   - All tasks (format, lint, test, build) now support automatic Docker fallback
   - Uses `golang:1.22-alpine` container image when Go CLI is not installed
