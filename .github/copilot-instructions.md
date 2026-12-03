@@ -471,9 +471,9 @@ The project is a **working example** that includes:
 ```
 
 **Alternative Approaches** (in preference order):
-1. **Use `bolt.config.json` with `$BoltConfig`** (PREFERRED) - Type-safe, validated, auto-injected into all tasks:
+1. **Use `bolt.settings.json` with `$BoltConfig`** (PREFERRED) - Type-safe, validated, auto-injected into all tasks:
    ```json
-   // bolt.config.json
+   // bolt.settings.json
    {
      "Azure": {
        "Environment": "prod",
@@ -498,7 +498,7 @@ The project is a **working example** that includes:
 
 **Design philosophy**: Configuration should be declarative (config files) not imperative (command-line arguments). Type safety and validation are more important than command-line convenience.
 
-**If user requests this**: Explain parameter ambiguity problem with multi-task examples, direct them to `bolt.config.json` (preferred) or environment variables. Mention that direct script invocation (`.\Invoke-Task.ps1 -Args`) still works but bypasses dependency resolution.
+**If user requests this**: Explain parameter ambiguity problem with multi-task examples, direct them to `bolt.settings.json` (preferred) or environment variables. Mention that direct script invocation (`.\Invoke-Task.ps1 -Args`) still works but bypasses dependency resolution.
 
 ### Parameter Sets
 

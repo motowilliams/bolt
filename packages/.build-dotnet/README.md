@@ -166,7 +166,7 @@ Builds .NET projects into assemblies.
 
 ### Custom .NET Project Directory
 
-Configure the path to your .NET projects using `bolt.config.json`:
+Configure the path to your .NET projects using `bolt.settings.json`:
 
 ```json
 {
@@ -215,7 +215,7 @@ myproject/
 │   ├── Invoke-Test.ps1
 │   └── Invoke-Build.ps1
 ├── bolt.ps1                   # Bolt orchestrator
-├── bolt.config.json           # Optional configuration
+├── bolt.settings.json           # Optional configuration
 └── src/                       # Your .NET code (configurable)
     ├── MyApp/
     │   ├── MyApp.csproj
@@ -265,7 +265,7 @@ Warning: `No .NET projects found to format/build/test.`
 
 **Solution**: 
 1. Ensure your `.csproj` files are in the expected directory
-2. Configure custom path in `bolt.config.json`:
+2. Configure custom path in `bolt.settings.json`:
    ```json
    {
      "DotNetPath": "your/dotnet/path"

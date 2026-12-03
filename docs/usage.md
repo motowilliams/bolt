@@ -252,7 +252,7 @@ Tasks in a dependency chain do **NOT** pass pipeline objects to each other:
 
 ### Configuration Management with `bolt.settings.json`
 
-**The recommended way to manage project-level settings** is through `bolt.settings.json`: (`bolt.config.json` is still supported as a legacy name)
+**The recommended way to manage project-level settings** is through `bolt.settings.json` (the legacy name `bolt.config.json` is still supported):
 
 ```powershell
 # Create a configuration file (manually or via -AddVariable)

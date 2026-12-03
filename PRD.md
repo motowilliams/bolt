@@ -95,7 +95,7 @@ Bolt eliminates these pain points by providing:
 1. **Provide Zero-Dependency Build Orchestration**
    - Single PowerShell script, no npm/pip/gem installations
    - Works immediately after downloading bolt.ps1
-   - No configuration files required (optional bolt.config.json)
+   - No configuration files required (optional bolt.settings.json)
 
 2. **Enable Cross-Platform Workflows**
    - Identical behavior on Windows, Linux, macOS
@@ -260,11 +260,11 @@ Execution order:
 
 #### 3.1.7 Configuration Variables (P1)
 
-**Requirement:** Project-level configuration via `bolt.config.json`.
+**Requirement:** Project-level configuration via `bolt.settings.json`.
 
 **Acceptance Criteria:**
 - JSON file in project root or found via upward search
-- Schema validation via `bolt.config.schema.json`
+- Schema validation via `bolt.settings.schema.json`
 - Auto-injected as `$BoltConfig` into all tasks
 - Type-safe access: `$BoltConfig.Azure.SubscriptionId`
 - CLI commands: `-ListVariables`, `-AddVariable`, `-RemoveVariable`
@@ -530,7 +530,7 @@ The following features are **intentionally excluded** from Bolt's roadmap. These
 - Direct script invocation works but bypasses dependencies
 
 **Alternatives:**
-1. **bolt.config.json** (preferred) - Type-safe, validated, auto-injected
+1. **bolt.settings.json** (preferred) - Type-safe, validated, auto-injected
 2. **Environment variables** - For dynamic/runtime values
 3. **Direct invocation** - `.\Invoke-Deploy.ps1 -Environment prod` (no dependency resolution)
 

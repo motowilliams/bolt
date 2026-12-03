@@ -18,13 +18,13 @@
   - `-NoImport`: Skip automatic importing for CI/CD pipelines
 - **Upward Directory Search**: Module mode finds `.build/` by searching parent directories (like git)
 - **Parameter Sets**: PowerShell parameter sets provide validated operation modes (Help, TaskExecution, ListTasks, CreateTask, ListVariables, AddVariable, RemoveVariable)
-- **Configuration Variables**: Project-level variables via `bolt.config.json` auto-injected as `$BoltConfig` into all tasks
+- **Configuration Variables**: Project-level variables via `bolt.settings.json` auto-injected as `$BoltConfig` into all tasks
 - **Variable Management**: CLI commands to list, add, and remove variables:
   - `-ListVariables`: Display all built-in and user-defined variables
   - `-AddVariable <Name> <Value>`: Add or update a configuration variable
   - `-RemoveVariable <Name>`: Remove a configuration variable
 - **Config Caching**: Configuration cached per-invocation and invalidated on add/remove for fast multi-task execution
-- **Upward Config Search**: `bolt.config.json` discovered via upward directory search (same as `.build/`)
+- **Upward Config Search**: `bolt.settings.json` discovered via upward directory search (same as `.build/`)
 
 
 ### 2. Golang Starter Package Tasks
@@ -341,15 +341,15 @@ Dedicated tooling for creating PowerShell module manifests from existing modules
 
 Project-level configuration management with automatic injection into task contexts:
 
-#### **Configuration File** (`bolt.config.json`)
+#### **Configuration File** (`bolt.settings.json`)
 - JSON-based configuration file in project root
 - Discovered via upward directory search (same as `.build/` folder)
 - Supports nested values with dot notation (e.g., `Azure.SubscriptionId`)
 - Auto-created when using `-AddVariable` if it doesn't exist
-- Schema available in `bolt.config.schema.json` for IDE validation
-- Example configuration in `bolt.config.example.json`
+- Schema available in `bolt.settings.schema.json` for IDE validation
+- Example configuration in `bolt.settings.example.json`
 
-**Example `bolt.config.json`:**
+**Example `bolt.settings.json`:**
 ```json
 {
   "SourcePath": "src",
@@ -435,7 +435,7 @@ All tasks automatically receive a `$BoltConfig` variable containing:
 - `GitBranch`: Current git branch (if in a git repo)
 - `Colors`: Hashtable with color theme (e.g., `$BoltConfig.Colors.Header`)
 
-**User-Defined Variables** (from `bolt.config.json`):
+**User-Defined Variables** (from `bolt.settings.json`):
 - All variables from configuration file
 - Accessed via property access: `$BoltConfig.YourVariable`
 - Nested values via dot notation: `$BoltConfig.Azure.SubscriptionId`
@@ -504,7 +504,7 @@ if (-not $BoltConfig.IacPath) {
 }
 ```
 
-This makes the tasks portable and reusable across different projects by simply changing `bolt.config.json`.
+This makes the tasks portable and reusable across different projects by simply changing `bolt.settings.json`.
 
 ## Usage Examples
 
@@ -1325,11 +1325,11 @@ Features under consideration but not yet committed to the roadmap. These are "ma
   .\bolt.ps1 format lint deploy -TaskArgs @{ Environment = "prod" }
   ```
 - Parameter validation: How to validate task parameters without loading task scripts first?
-- Type safety: Hashtable provides structure but no type checking (unlike `bolt.config.json`)
+- Type safety: Hashtable provides structure but no type checking (unlike `bolt.settings.json`)
 - Breaking change risk: Would need careful design to avoid conflicts with existing functionality
 
 **Current Workarounds**:
-1. **`bolt.config.json`** (preferred) - Type-safe, validated, works with all tasks:
+1. **`bolt.settings.json`** (preferred) - Type-safe, validated, works with all tasks:
    ```json
    { "Azure": { "Environment": "prod", "Region": "eastus" } }
    ```
@@ -1488,8 +1488,8 @@ $files | ForEach-Object -Parallel {
 # ✓ Direct invocation works (no dependency resolution)
 .\Invoke-Deploy.ps1 -Environment prod -Region eastus
 
-# ✓ Recommended: Use bolt.config.json (with dependencies)
-# bolt.config.json: { "Azure": { "Environment": "prod", "Region": "eastus" } }
+# ✓ Recommended: Use bolt.settings.json (with dependencies)
+# bolt.settings.json: { "Azure": { "Environment": "prod", "Region": "eastus" } }
 .\bolt.ps1 deploy  # $BoltConfig.Azure.Environment available in task
 
 # ✓ Alternative: Use environment variables
@@ -1498,7 +1498,7 @@ $env:DEPLOY_ENV = "prod"; $env:DEPLOY_REGION = "eastus"
 ```
 
 **Alternative Approaches** (preference order):
-1. **`bolt.config.json` with `$BoltConfig`** (PREFERRED) - Type-safe, validated, auto-injected:
+1. **`bolt.settings.json` with `$BoltConfig`** (PREFERRED) - Type-safe, validated, auto-injected:
    ```json
    {
      "Azure": {
@@ -1518,7 +1518,7 @@ $env:DEPLOY_ENV = "prod"; $env:DEPLOY_REGION = "eastus"
 
 3. **External Configuration Files** - Load JSON/YAML/XML within task scripts as needed
 
-**Design Philosophy**: Configuration should be declarative (config files) not imperative (CLI arguments). Type safety and validation through `bolt.config.json` are more valuable than command-line convenience. See [Possible Future Features](#-possible-future-features) for potential hashtable-based approaches under consideration.
+**Design Philosophy**: Configuration should be declarative (config files) not imperative (CLI arguments). Type safety and validation through `bolt.settings.json` are more valuable than command-line convenience. See [Possible Future Features](#-possible-future-features) for potential hashtable-based approaches under consideration.
 
 ---
 

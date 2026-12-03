@@ -25,8 +25,8 @@ Write-Host "Copying additional files to module..." -ForegroundColor Cyan
     "CONTRIBUTING.md",
     "SECURITY.md",
     "IMPLEMENTATION.md",
-    "bolt.config.schema.json",
-    "bolt.config.example.json",
+    "bolt.settings.schema.json",
+    "bolt.settings.example.json",
     "Download.ps1",
     "Download-Starter.ps1",
     "New-BoltModule.ps1"

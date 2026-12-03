@@ -48,7 +48,7 @@ With namespaced installation, tasks are prefixed: `typescript-format`, `typescri
 
 ## Configuration
 
-By default, tasks look for TypeScript code in `tests/app/` directory. To use a custom path, create a `bolt.config.json` in your project root:
+By default, tasks look for TypeScript code in `tests/app/` directory. To use a custom path, create a `bolt.settings.json` in your project root:
 
 ```json
 {
@@ -147,7 +147,7 @@ Compiles TypeScript files to JavaScript using the TypeScript compiler.
 
 ### Custom TypeScript Project Directory
 
-Configure the path to your TypeScript files using `bolt.config.json`:
+Configure the path to your TypeScript files using `bolt.settings.json`:
 
 ```json
 {
@@ -196,7 +196,7 @@ myproject/
 │   ├── Invoke-Test.ps1
 │   └── Invoke-Build.ps1
 ├── bolt.ps1                   # Bolt orchestrator
-├── bolt.config.json           # Optional configuration
+├── bolt.settings.json           # Optional configuration
 ├── package.json               # npm dependencies
 ├── tsconfig.json              # TypeScript config
 ├── jest.config.js             # Jest test config
@@ -246,7 +246,7 @@ Warning: `No package.json found in <path>`
 
 **Solution**: 
 1. Ensure your project has a `package.json` file
-2. Check your `bolt.config.json` if using a custom path
+2. Check your `bolt.settings.json` if using a custom path
 3. Verify the path is relative to your project root
 
 ### npm install fails

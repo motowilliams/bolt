@@ -81,7 +81,7 @@ Runs format → lint → build:
 
 ### Custom Bicep Directory
 
-Configure the path to your Bicep files using `bolt.config.json`:
+Configure the path to your Bicep files using `bolt.settings.json`:
 
 ```json
 {

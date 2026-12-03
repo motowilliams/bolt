@@ -51,7 +51,7 @@ Copy-Item -Path "packages/.build-python/Invoke-*.ps1" -Destination ".build/pytho
 
 ## Configuration
 
-Add to your `bolt.config.json`:
+Add to your `bolt.settings.json`:
 
 ```json
 {
@@ -183,7 +183,7 @@ Your Python project should follow this structure:
 
 ```
 your-project/
-├── bolt.config.json           # Bolt configuration
+├── bolt.settings.json           # Bolt configuration
 ├── .build/                    # Bolt tasks
 │   ├── Invoke-Format.ps1
 │   ├── Invoke-Lint.ps1
@@ -241,7 +241,7 @@ If Python is not installed, tasks automatically use Docker:
 If you get "Python not found" error:
 1. **Install Python**: https://www.python.org/downloads/
 2. **Verify installation**: `python --version` or `python3 --version`
-3. **Configure explicit path**: Add `PythonToolPath` to `bolt.config.json`
+3. **Configure explicit path**: Add `PythonToolPath` to `bolt.settings.json`
 4. **Use Docker**: Install Docker for automatic fallback
 
 ### No Test Files Found

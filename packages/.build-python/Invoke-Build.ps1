@@ -11,7 +11,7 @@ Write-Host "Building Python project..." -ForegroundColor Cyan
 if ($BoltConfig.PythonToolPath) {
     $pythonToolPath = $BoltConfig.PythonToolPath
     if (-not (Test-Path -Path $pythonToolPath -PathType Leaf)) {
-        Write-Error "Python not found at configured path: $pythonToolPath. Please check PythonToolPath in bolt.config.json or install Python: https://www.python.org/downloads/"
+        Write-Error "Python not found at configured path: $pythonToolPath. Please check PythonToolPath in bolt.settings.json or install Python: https://www.python.org/downloads/"
         exit 1
     }
     $pythonCmd = $pythonToolPath
@@ -29,7 +29,7 @@ else {
     if (-not $pythonCmdObj) {
         $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
         if (-not $dockerCmd) {
-            Write-Error "Python not found and Docker is not available. Please install Python: https://www.python.org/downloads/, Docker: https://docs.docker.com/get-docker/, or configure PythonToolPath in bolt.config.json"
+            Write-Error "Python not found and Docker is not available. Please install Python: https://www.python.org/downloads/, Docker: https://docs.docker.com/get-docker/, or configure PythonToolPath in bolt.settings.json"
             exit 1
         }
 
@@ -49,7 +49,7 @@ if ($BoltConfig -and $BoltConfig.PythonPath) {
     $pythonPath = Join-Path $BoltConfig.ProjectRoot $BoltConfig.PythonPath
 }
 else {
-    Write-Error "PythonPath not configured in bolt.config.json. Please add 'PythonPath' property pointing to your Python source files."
+    Write-Error "PythonPath not configured in bolt.settings.json. Please add 'PythonPath' property pointing to your Python source files."
     exit 1
 }
 

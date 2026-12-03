@@ -167,7 +167,7 @@ Applies Terraform changes to infrastructure.
 
 ### Custom Terraform Directory
 
-Configure the path to your Terraform files using `bolt.config.json`:
+Configure the path to your Terraform files using `bolt.settings.json`:
 
 ```json
 {
@@ -208,7 +208,7 @@ myproject/
 │   ├── Invoke-Plan.ps1
 │   └── Invoke-Apply.ps1
 ├── bolt.ps1                   # Bolt orchestrator
-├── bolt.config.json           # Optional configuration
+├── bolt.settings.json           # Optional configuration
 └── infrastructure/            # Your Terraform code
     ├── main.tf
     ├── variables.tf
@@ -261,7 +261,7 @@ Warning: `No Terraform files found to format/validate/plan.`
 
 **Solution**: 
 1. Ensure your `.tf` files are in the expected directory
-2. Configure custom path in `bolt.config.json`:
+2. Configure custom path in `bolt.settings.json`:
    ```json
    {
      "IacPath": "your/terraform/path"

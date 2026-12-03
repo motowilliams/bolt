@@ -139,8 +139,8 @@ $docFiles = @(
 ```
 
 Also includes:
-- `bolt.config.schema.json` - JSON schema for configuration
-- `bolt.config.example.json` - Example configuration file
+- `bolt.settings.schema.json` - JSON schema for configuration
+- `bolt.settings.example.json` - Example configuration file
 
 **Note**: Starter packages (e.g., `packages/.build-bicep`) are **excluded** from releases.
 
@@ -237,7 +237,7 @@ Each release includes:
 **Module Package Contents**:
 - Core files: `Bolt.psm1`, `Bolt.psd1`, `bolt.ps1`
 - Documentation: README, LICENSE, CHANGELOG, CONTRIBUTING, SECURITY, IMPLEMENTATION
-- Config files: `bolt.config.schema.json`, `bolt.config.example.json`
+- Config files: `bolt.settings.schema.json`, `bolt.settings.example.json`
 - Utility Scripts: `Download.ps1`
 
 **Starter Package Contents** (e.g., `bolt-starter-bicep-{version}.zip`):

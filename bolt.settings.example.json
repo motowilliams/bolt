@@ -1,5 +1,5 @@
 {
-  "$schema": "./bolt.config.schema.json",
+  "$schema": "./bolt.settings.schema.json",
   "IacPath": "infrastructure",
   "BicepPath": "infrastructure/bicep",
   "TerraformPath": "infrastructure/terraform",
