@@ -22,4 +22,4 @@ Keep the root `README.md` as a short overview: the pitch, a quick start, a featu
 - Detail should not be piled back into the README. Add it to the matching guide.
 - Each guide needs a way back to the overview and links that work from both GitHub and the published site.
 
-**Source:** `docs/REFACTORING_SUMMARY.md`, commit `b6f2658`.
+**Source:** commit `b6f2658` (#117) and the `docs/REFACTORING_SUMMARY.md` it added. That summary has since been removed. Its before-and-after line counts and section-by-section mapping remain in git history.

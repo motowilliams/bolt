@@ -14,7 +14,7 @@ The guides under `docs/` were only readable as raw Markdown on GitHub, and there
 
 ## Decision
 
-Publish `docs/` with GitHub Pages, deployed from the `main` branch's `/docs` folder, using the `just-the-docs` remote theme. Add a landing page (`docs/index.md`) and front matter for navigation. Exclude `REFACTORING_SUMMARY.md` from the site. Link to files outside `docs/` with absolute GitHub URLs, because the site cannot serve them.
+Publish `docs/` with GitHub Pages, deployed from the `main` branch's `/docs` folder, using the `just-the-docs` remote theme. Add a landing page (`docs/index.md`) and front matter for navigation. Link to files outside `docs/` with absolute GitHub URLs, because the site cannot serve them.
 
 ## Consequences
 
