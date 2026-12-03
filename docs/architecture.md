@@ -275,7 +275,8 @@ flowchart TD
     CheckBounds -->|Yes| InjectUtils[Inject BoltConfig and utilities]
     
     InjectUtils --> SetContext[Set TaskScriptRoot variable]
-    SetContext --> PushLoc[Push-Location to task directory]
+    SetContext --> ImportModules["Import shared *.psm1 from task directory"]
+    ImportModules --> PushLoc[Push-Location to task directory]
     PushLoc --> DotSource[Dot-source task script]
     DotSource --> PopLoc[Pop-Location]
     
@@ -408,8 +409,9 @@ When external tasks execute, Bolt injects:
 1. **`$BoltConfig` object**: Project configuration from `bolt.settings.json`
 2. **Utility functions**: Helper functions like `Get-TaskConfig`, `Get-ProjectRoot`
 3. **Context variables**: `$TaskScriptRoot` pointing to task's directory
+4. **Shared modules**: every `*.psm1` in the task's directory, imported in name order before the task script runs (modules resolving outside the project root are skipped with a warning)
 
-This allows tasks to access project settings and utilities without importing modules.
+This allows tasks to access project settings, utilities, and shared helper modules without importing anything themselves.
 
 #### Example Task File
 

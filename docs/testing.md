@@ -18,6 +18,8 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Uses mock fixtures from `tests/fixtures/` to test Bolt itself
   - Tag: `Core`
 
+- **`tests/Namespaces.Tests.ps1`** - Namespace-aware dependency resolution and shared module auto-import tests
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
@@ -147,6 +149,7 @@ Invoke-Pester
 - New task creation with `-NewTask` parameter
 - Error handling for invalid tasks
 - Parameter validation (comma/space-separated)
+- Configuration file loading and variable management
 - Documentation consistency
 
 ### Security Tests (`tests/security/`)

@@ -18,6 +18,7 @@ A self-contained, **cross-platform** PowerShell build system with automatic task
 - **🎯 Zero Dependency Orchestration**: Bolt itself requires only PowerShell 7.0+ - no bundled tools or frameworks. Uses your native toolchain (Python, Go, Terraform, etc.) exactly as configured in your environment
 - **🔍 Automatic Task Discovery**: Drop `Invoke-*.ps1` files in `.build/` with comment-based metadata - no registration needed
 - **🔗 Smart Dependency Resolution**: Tasks declare dependencies that execute automatically in the correct order
+- **🧩 Shared Modules**: Put `*.psm1` helpers next to your tasks and Bolt imports them automatically before each task runs
 - **📦 Package Starter Ecosystem**: Pre-built task collections for Python, Golang, TypeScript, dotnet, Terraform, and Bicep
 - **⚡ Fast Iteration**: Skip dependencies with `-Only` flag for quick development cycles
 - **📊 Task Visualization**: Preview execution plans with `-Outline` before running tasks
@@ -325,6 +326,8 @@ exit 0  # Explicit exit code required
 ```
 
 **Task discovery is automatic** - no registration needed! Restart shell for tab completion.
+
+**Share code between tasks**: place `*.psm1` modules (e.g. `.build/Common.psm1`) in the same directory as your tasks. Bolt imports them automatically before each task runs.
 
 See [docs/usage.md](docs/usage.md) for detailed task creation guide.
 

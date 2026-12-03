@@ -23,6 +23,7 @@ Bolt is a self-contained PowerShell build system inspired by PSake, Make, and Ra
 - **Zero-dependency orchestration:** no bundled tools or frameworks.
 - **Automatic task discovery:** drop `Invoke-*.ps1` files in `.build/` with comment-based metadata. No registration needed.
 - **Smart dependencies:** tasks declare dependencies that run in the right order.
+- **Shared modules:** put `*.psm1` helpers next to your tasks and Bolt imports them automatically.
 - **Package starters:** ready-made task sets for Python, Go, TypeScript, dotnet, Terraform, and Bicep.
 - **Fast iteration:** use `-Only` to skip dependencies and `-Outline` to preview the plan.
 
@@ -43,6 +44,22 @@ On Linux or macOS, download the latest release from [GitHub Releases](https://gi
 .\bolt.ps1 build -Outline    # preview the execution plan
 .\bolt.ps1 build -Only       # skip dependencies
 ```
+
+## Write a task
+
+A task is a PowerShell script in `.build/` with a few comment lines. Bolt finds it automatically.
+
+```powershell
+# .build/Invoke-Deploy.ps1
+# TASK: deploy
+# DESCRIPTION: Deploys infrastructure to Azure
+# DEPENDS: build
+
+Write-Host "Deploying..." -ForegroundColor Cyan
+exit 0
+```
+
+Need to reuse code? Drop a module such as `.build/Common.psm1` next to your tasks. Bolt imports every `*.psm1` in the task's directory before the task runs, so there are no `Import-Module` calls to maintain. See [Shared Modules](usage.md#shared-modules).
 
 ## Documentation
 

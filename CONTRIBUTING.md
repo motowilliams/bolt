@@ -101,6 +101,10 @@ Write-Output $data  # For pipeline consumption by other tools
 
 **Why this matters**: When bolt.ps1 executes tasks, it creates a script block that dot-sources your task script, then executes that block with the call operator `&`, which discards pipeline output by default. Use `Write-Host` for user-facing output. You can use `Write-Output` if you need to emit pipeline objects (for example, if your task is being called in a pipeline context), but note that pipeline output will not propagate between tasks.
 
+**Shared Modules:**
+
+Any `*.psm1` file in a task's directory is imported (in name order) before that task runs, so tasks can share helpers without `Import-Module`. Modules outside the project root are skipped with a warning. Namespaced subdirectories (e.g. `.build/bicep/`) only get their own modules.
+
 **Pipeline Between Tasks:**
 
 Tasks in a dependency chain do **NOT** pass pipeline objects to each other. Each task executes independently:
