@@ -628,9 +628,9 @@ function Get-BoltUtilities {
 function Get-BoltConfigFile {
     <#
     .SYNOPSIS
-        Loads the bolt.config.json file from the project root
+        Loads the bolt.settings.json (legacy: bolt.config.json) file from the project root
     .DESCRIPTION
-        Searches for bolt.config.json starting from the configured .build directory,
+        Searches for bolt.settings.json starting from the configured .build directory,
         searching upward until the first config file is found or reaching the project root.
         Respects module mode ($env:BOLT_PROJECT_ROOT) and script mode ($PSScriptRoot).
 
@@ -652,7 +652,9 @@ function Get-BoltConfigFile {
         [string]$TaskDirectory = ".build"
     )
 
-    $configFileName = "bolt.config.json"
+    # Preferred name first; legacy name kept for backward compatibility.
+    # bolt.settings.json sorts after bolt.ps1 so tab completion of "bo" lands on the script.
+    $configFileNames = @("bolt.settings.json", "bolt.config.json")
 
     # Start searching from the task directory location
     $searchPath = Join-Path $ScriptRoot $TaskDirectory
@@ -662,18 +664,21 @@ function Get-BoltConfigFile {
         $searchPath = $ScriptRoot
     }
 
-    # Search upward for bolt.config.json
+    # Search upward for config file
     $currentPath = $searchPath
     $configPath = $null
 
     while ($currentPath) {
-        $potentialConfig = Join-Path $currentPath $configFileName
+        foreach ($configFileName in $configFileNames) {
+            $potentialConfig = Join-Path $currentPath $configFileName
 
-        if (Test-Path $potentialConfig) {
-            $configPath = $potentialConfig
-            Write-Verbose "Found config file: $configPath"
-            break
+            if (Test-Path $potentialConfig) {
+                $configPath = $potentialConfig
+                Write-Verbose "Found config file: $configPath"
+                break
+            }
         }
+        if ($configPath) { break }
 
         # Stop at project root (where ScriptRoot points)
         if ($currentPath -eq $ScriptRoot) {
@@ -693,16 +698,19 @@ function Get-BoltConfigFile {
 
     # If no config found, check at script root as fallback
     if (-not $configPath) {
-        $fallbackConfig = Join-Path $ScriptRoot $configFileName
-        if (Test-Path $fallbackConfig) {
-            $configPath = $fallbackConfig
-            Write-Verbose "Found config file at script root: $configPath"
+        foreach ($configFileName in $configFileNames) {
+            $fallbackConfig = Join-Path $ScriptRoot $configFileName
+            if (Test-Path $fallbackConfig) {
+                $configPath = $fallbackConfig
+                Write-Verbose "Found config file at script root: $configPath"
+                break
+            }
         }
     }
 
     # Return empty hashtable if config doesn't exist
     if (-not $configPath) {
-        Write-Verbose "No bolt.config.json found, using empty configuration"
+        Write-Verbose "No bolt.settings.json or bolt.config.json found, using empty configuration"
         return @{}
     }
 
@@ -715,7 +723,7 @@ function Get-BoltConfigFile {
         return $config
     }
     catch {
-        Write-Warning "Failed to load bolt.config.json from '$configPath': $_"
+        Write-Warning "Failed to load config from '$configPath': $_"
         Write-Warning "Using empty configuration. Please check the JSON syntax."
         return @{}
     }
@@ -725,9 +733,9 @@ function Get-BoltConfigFile {
 function Save-BoltConfigFile {
     <#
     .SYNOPSIS
-        Saves the configuration hashtable to bolt.config.json
+        Saves the configuration hashtable to bolt.settings.json
     .DESCRIPTION
-        Persists the configuration hashtable to bolt.config.json in the project root.
+        Persists the configuration hashtable to bolt.settings.json in the project root.
         Creates the file if it doesn't exist, overwrites if it does.
         Uses ConvertTo-Json with -Depth 10 to handle nested objects.
     .PARAMETER Config
@@ -744,7 +752,12 @@ function Save-BoltConfigFile {
         [string]$ScriptRoot
     )
 
-    $configPath = Join-Path $ScriptRoot "bolt.config.json"
+    # Keep writing to a legacy bolt.config.json if that is what the project already uses
+    $configPath = Join-Path $ScriptRoot "bolt.settings.json"
+    $legacyPath = Join-Path $ScriptRoot "bolt.config.json"
+    if (-not (Test-Path $configPath) -and (Test-Path $legacyPath)) {
+        $configPath = $legacyPath
+    }
 
     try {
         $jsonContent = $Config | ConvertTo-Json -Depth 10
@@ -754,7 +767,7 @@ function Save-BoltConfigFile {
         return $true
     }
     catch {
-        Write-Error "Failed to save bolt.config.json to '$configPath': $_"
+        Write-Error "Failed to save config to '$configPath': $_"
         return $false
     }
 }
@@ -765,7 +778,7 @@ function Add-BoltVariable {
     .SYNOPSIS
         Adds or updates a variable in the Bolt configuration
     .DESCRIPTION
-        Adds or updates a variable in bolt.config.json. Supports dot notation for nested properties
+        Adds or updates a variable in bolt.settings.json. Supports dot notation for nested properties
         (e.g., "Colors.Header" to set a nested property). Validates parent object types and warns
         when overriding built-in variables.
 
@@ -864,7 +877,7 @@ function Remove-BoltVariable {
     .SYNOPSIS
         Removes a variable from the Bolt configuration
     .DESCRIPTION
-        Removes a variable from bolt.config.json. Supports dot notation for nested properties.
+        Removes a variable from bolt.settings.json. Supports dot notation for nested properties.
         Cascade deletes empty parent objects after removing the variable.
     .PARAMETER Name
         Variable name (supports dot notation for nested properties)
@@ -970,7 +983,7 @@ function Get-BoltConfig {
         Builds the complete Bolt configuration object
     .DESCRIPTION
         Returns a PSCustomObject containing built-in variables merged with user-defined
-        variables from bolt.config.json. Includes performance caching - the serialized
+        variables from bolt.settings.json. Includes performance caching - the serialized
         JSON is computed once per bolt.ps1 invocation and reused for all tasks.
 
         Built-in variables:
@@ -1117,7 +1130,7 @@ function Show-BoltVariables {
         Displays all Bolt configuration variables
     .DESCRIPTION
         Shows both built-in variables (provided by Bolt) and user-defined variables
-        (from bolt.config.json) in an organized format.
+        (from bolt.settings.json) in an organized format.
     .PARAMETER ScriptRoot
         The effective script root (project root)
     .PARAMETER TaskDirectory
@@ -1194,7 +1207,7 @@ function Show-BoltVariables {
     # Display user-defined variables
     Write-Host "User-Defined Variables:" -ForegroundColor Yellow
     if ($userVars.Count -eq 0) {
-        Write-Host "  (none - create bolt.config.json to add variables)" -ForegroundColor Gray
+        Write-Host "  (none - create bolt.settings.json to add variables)" -ForegroundColor Gray
     }
     else {
         foreach ($key in ($userVars.Keys | Sort-Object)) {

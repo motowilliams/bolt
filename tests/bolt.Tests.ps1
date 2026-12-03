@@ -824,6 +824,49 @@ exit 0
     }
 }
 
+Describe 'Config file naming' -Tag 'Core' {
+    BeforeAll {
+        . $script:BoltScriptPath
+    }
+
+    BeforeEach {
+        $script:cfgRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("bolt-cfg-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $script:cfgRoot | Out-Null
+    }
+
+    AfterEach {
+        Remove-Item -Path $script:cfgRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'Loads bolt.settings.json' {
+        '{ "A": "new" }' | Set-Content (Join-Path $script:cfgRoot 'bolt.settings.json')
+        (Get-BoltConfigFile -ScriptRoot $script:cfgRoot).A | Should -Be 'new'
+    }
+
+    It 'Falls back to legacy bolt.config.json' {
+        '{ "A": "legacy" }' | Set-Content (Join-Path $script:cfgRoot 'bolt.config.json')
+        (Get-BoltConfigFile -ScriptRoot $script:cfgRoot).A | Should -Be 'legacy'
+    }
+
+    It 'Prefers bolt.settings.json when both exist' {
+        '{ "A": "new" }' | Set-Content (Join-Path $script:cfgRoot 'bolt.settings.json')
+        '{ "A": "legacy" }' | Set-Content (Join-Path $script:cfgRoot 'bolt.config.json')
+        (Get-BoltConfigFile -ScriptRoot $script:cfgRoot).A | Should -Be 'new'
+    }
+
+    It 'Saves to bolt.settings.json for new projects' {
+        Save-BoltConfigFile -Config @{ A = 1 } -ScriptRoot $script:cfgRoot | Should -BeTrue
+        Test-Path (Join-Path $script:cfgRoot 'bolt.settings.json') | Should -BeTrue
+        Test-Path (Join-Path $script:cfgRoot 'bolt.config.json') | Should -BeFalse
+    }
+
+    It 'Keeps saving to legacy bolt.config.json when it already exists' {
+        '{ "A": 1 }' | Set-Content (Join-Path $script:cfgRoot 'bolt.config.json')
+        Save-BoltConfigFile -Config @{ A = 2 } -ScriptRoot $script:cfgRoot | Should -BeTrue
+        Test-Path (Join-Path $script:cfgRoot 'bolt.settings.json') | Should -BeFalse
+    }
+}
+
 Describe 'Task Outline Feature (-Outline)' -Tag 'Core' {
     BeforeAll {
         # Helper function to invoke bolt with -Outline and capture output

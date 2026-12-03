@@ -250,6 +250,7 @@ tests/*temp*/**                     # Any test temporary files
 *.psd1
 
 # Bolt configuration files (user-specific)
+bolt.settings.json
 bolt.config.json
 
 # Security logging directories (should only be directories, never files)
