@@ -333,6 +333,10 @@ exit 0
 
 **Performance**: Configuration is cached per bolt.ps1 invocation and automatically invalidated when you add/remove variables, so multi-task executions are fast.
 
+### Shared Modules
+
+Place PowerShell modules (`*.psm1`) in the same directory as your task files (e.g. `.build/Common.psm1`). Bolt automatically imports every `*.psm1` in a task's directory, in name order, before running that task, so tasks don't need their own `Import-Module` calls. Modules must resolve inside the project directory. Namespaced subdirectories (e.g. `.build/bicep/`) use their own modules.
+
 ### Task Parameter Limitations
 
 Task scripts CAN use `param()` blocks, but with limitations:

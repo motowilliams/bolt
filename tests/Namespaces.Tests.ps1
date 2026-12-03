@@ -415,3 +415,34 @@ exit 0
         }
     }
 }
+
+Describe "Shared Module Auto-Import" -Tag "Core", "Modules" {
+
+    BeforeEach {
+        Get-ChildItem -Path $script:TempTestRoot -Directory -Filter '.build*' -Force -ErrorAction SilentlyContinue |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    It "Should auto-import *.psm1 modules for every task in the same directory" {
+        $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+        New-Item -ItemType Directory -Path $buildPath -Force | Out-Null
+
+        Set-Content -Path (Join-Path $buildPath 'Common.psm1') -Value @'
+function Get-SharedGreeting { "shared-module-works" }
+Export-ModuleMember -Function Get-SharedGreeting
+'@
+        foreach ($name in 'one', 'two') {
+            Set-Content -Path (Join-Path $buildPath "Invoke-$name.ps1") -Value @"
+# TASK: $name
+# DESCRIPTION: Uses shared module
+Write-Host "${name}: `$(Get-SharedGreeting)"
+exit 0
+"@
+        }
+
+        $result = Invoke-Bolt -Arguments @('one', 'two')
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -Match 'one: shared-module-works'
+        $result.Output | Should -Match 'two: shared-module-works'
+    }
+}

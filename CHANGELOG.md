@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
+
 ### Changed
 - **Golang Starter Package**: Added Docker fallback support and enhanced format task
   - All tasks (format, lint, test, build) now support automatic Docker fallback

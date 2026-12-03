@@ -2088,11 +2088,26 @@ function Invoke-Task {
             $stopwatchConfig = [System.Diagnostics.Stopwatch]::StartNew()
             Write-Verbose "Configuration prepared for task '$primaryName' in $($stopwatchConfig.ElapsedMilliseconds)ms"
 
+            # Auto-import shared modules (*.psm1) located alongside the task script
+            $moduleImports = @()
+            $sharedModules = Get-ChildItem -Path $taskScriptRoot -Filter '*.psm1' -File -Force -ErrorAction SilentlyContinue | Sort-Object Name
+            foreach ($module in $sharedModules) {
+                $fullModulePath = [System.IO.Path]::GetFullPath($module.FullName)
+                if (-not $fullModulePath.StartsWith($projectRoot + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                    Write-Warning "Skipping shared module outside project directory: $($module.FullName)"
+                    continue
+                }
+                $modulePathEscaped = $fullModulePath -replace "'", "''"
+                $moduleImports += "Import-Module -Name '$modulePathEscaped' -Force -DisableNameChecking"
+                Write-Verbose "Auto-importing shared module: $($module.Name)"
+            }
+
             # Create the complete script that:
             # 1. Injects BoltConfig object
             # 2. Defines utility functions
             # 3. Sets up task context variables
-            # 4. Executes the original task script
+            # 4. Imports shared *.psm1 modules from the task directory
+            # 5. Executes the original task script
             $scriptContent = @"
 # Injected Bolt configuration
 `$BoltConfig = '$configJsonEscaped' | ConvertFrom-Json
@@ -2102,6 +2117,9 @@ $($utilityDefinitions -join "`n")
 
 # Set task context variables
 `$TaskScriptRoot = '$taskScriptRoot'
+
+# Auto-imported shared modules
+$($moduleImports -join "`n")
 
 # Execute the original task script in the context of its directory
 Push-Location `$TaskScriptRoot
