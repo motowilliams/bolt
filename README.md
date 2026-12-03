@@ -6,6 +6,8 @@
 
 > **Lightning-fast Build Orchestration for PowerShell!**
 
+📖 **Documentation: [motowilliams.github.io/bolt](https://motowilliams.github.io/bolt/)**
+
 A self-contained, **cross-platform** PowerShell build system with automatic task discovery and dependency resolution. Inspired by PSake, Make, and Rake. **Zero dependency orchestration** - Bolt itself requires only PowerShell 7.0+, then uses the tools already in your environment.
 
 **Runs seamlessly on Windows, Linux, and macOS** - perfect for infrastructure-as-code, application builds, testing pipelines, deployment automation, and more.
@@ -197,6 +199,8 @@ Color-coded (Cyan headers, Green success, Red errors), progress indicators, cons
 **Bottom line:** If you're writing complex build logic, Bolt gives you a real programming environment with proper tooling. If you're just running `npm build`, stick with npm scripts.
 
 ## 📚 Documentation
+
+Browse the docs online at **[motowilliams.github.io/bolt](https://motowilliams.github.io/bolt/)**, or read the files directly:
 
 ### Core Documentation
 
