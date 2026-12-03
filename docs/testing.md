@@ -1,3 +1,8 @@
+---
+title: Testing
+nav_order: 5
+---
+
 # Bolt Testing Guide
 
 This document describes Bolt's comprehensive test suite, including how to run tests, understand test coverage, and integrate with CI/CD pipelines.
@@ -263,4 +268,4 @@ All tests pass consistently. Run `Invoke-Pester` to see current results.
 
 ---
 
-[← Back to README](../README.md)
+[← Back to home](index.md)
