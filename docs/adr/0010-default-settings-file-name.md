@@ -6,7 +6,7 @@ nav_order: 10
 
 # 0010. Default settings file is `bolt.settings.json`
 
-**Status:** Accepted | **Date:** 2026-12-03 (PR #128)
+**Status:** Accepted | **Date:** 2026-12-03 (#128)
 
 ## Context
 

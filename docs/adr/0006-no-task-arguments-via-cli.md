@@ -6,7 +6,7 @@ nav_order: 6
 
 # 0006. No task argument passing via the CLI
 
-**Status:** Accepted (permanent non-goal) | **Date:** Not recorded (predates this log)
+**Status:** Accepted (permanent non-goal) | **Date:** 2026-01-12 (#90), expanded 2026-01-14 (#93)
 
 ## Context
 

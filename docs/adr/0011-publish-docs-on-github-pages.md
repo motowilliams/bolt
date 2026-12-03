@@ -1,12 +1,12 @@
 ---
-title: 0012 Publish docs on GitHub Pages
+title: 0011 Publish docs on GitHub Pages
 parent: Decisions
-nav_order: 12
+nav_order: 11
 ---
 
-# 0012. Publish docs on GitHub Pages from `/docs`
+# 0011. Publish docs on GitHub Pages from `/docs`
 
-**Status:** Accepted | **Date:** 2026-12-03 (PRs #129, #130)
+**Status:** Accepted | **Date:** 2026-12-03 (#129, #130)
 
 ## Context
 

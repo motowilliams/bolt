@@ -6,7 +6,7 @@ nav_order: 4
 
 # 0004. No automatic build caching
 
-**Status:** Accepted (permanent non-goal) | **Date:** Not recorded (predates this log)
+**Status:** Accepted (permanent non-goal) | **Date:** 2026-01-12 (#90)
 
 ## Context
 

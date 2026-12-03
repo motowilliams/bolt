@@ -1,12 +1,12 @@
 ---
-title: 0003 Local-first execution
+title: 0001 Local-first execution
 parent: Decisions
-nav_order: 3
+nav_order: 1
 ---
 
-# 0003. Local-first: same commands locally and in CI
+# 0001. Local-first: same commands locally and in CI
 
-**Status:** Accepted | **Date:** Not recorded (predates this log)
+**Status:** Accepted | **Date:** 2025-10-17 (`318fb66`)
 
 ## Context
 

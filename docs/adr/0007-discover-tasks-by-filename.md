@@ -6,7 +6,7 @@ nav_order: 7
 
 # 0007. Discover tasks by `Invoke-*.ps1` filename
 
-**Status:** Accepted | **Date:** 2026-01-27 (PR #108, changelog 0.10.2)
+**Status:** Accepted | **Date:** 2026-01-27 (#108)
 
 ## Context
 

@@ -6,7 +6,7 @@ nav_order: 9
 
 # 0009. Auto-import shared modules
 
-**Status:** Accepted | **Date:** 2026-12-03 (PR #127)
+**Status:** Accepted | **Date:** 2026-12-03 (#127)
 
 ## Context
 

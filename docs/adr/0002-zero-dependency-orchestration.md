@@ -6,7 +6,7 @@ nav_order: 2
 
 # 0002. Zero-dependency orchestration
 
-**Status:** Accepted | **Date:** Not recorded (predates this log)
+**Status:** Accepted | **Date:** 2025-10-17 (`300df27`)
 
 ## Context
 
@@ -22,4 +22,4 @@ Bolt itself requires only PowerShell 7.0+. It bundles no tools or frameworks. Ta
 - Tasks must find their own tools. Package starters therefore support configured tool paths (`*ToolPath`, added in 0.12.0) and, for some toolchains, a Docker fallback when the CLI is missing.
 - Bolt cannot guarantee tool versions. Teams manage that in their own environment.
 
-**Source:** `README.md`, `PRD.md` (risk mitigation).
+**Source:** `README.md` (the first README says "No external dependencies"; the phrase "zero dependency" appears later, in #119), `PRD.md` (risk mitigation).

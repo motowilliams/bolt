@@ -1,12 +1,12 @@
 ---
-title: 0011 README overview, docs detail
+title: 0008 README overview, docs detail
 parent: Decisions
-nav_order: 11
+nav_order: 8
 ---
 
-# 0011. README is an overview, detail lives in `docs/`
+# 0008. README is an overview, detail lives in `docs/`
 
-**Status:** Accepted | **Date:** 2026-02-01 (PR #117)
+**Status:** Accepted | **Date:** 2026-02-01 (#117)
 
 ## Context
 

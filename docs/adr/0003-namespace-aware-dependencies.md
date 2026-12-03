@@ -1,12 +1,12 @@
 ---
-title: 0008 Namespace-aware dependencies
+title: 0003 Namespace-aware dependencies
 parent: Decisions
-nav_order: 8
+nav_order: 3
 ---
 
-# 0008. Namespace-aware dependency resolution
+# 0003. Namespace-aware dependency resolution
 
-**Status:** Accepted | **Date:** 2026-01-07 (changelog 0.7.0, a breaking change)
+**Status:** Accepted | **Date:** 2026-01-06 (`55d1d2b`; released as 0.7.0 on 2026-01-07, a breaking change)
 
 ## Context
 
