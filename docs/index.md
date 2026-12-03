@@ -70,6 +70,7 @@ Need to reuse code? Drop a module such as `.build/Common.psm1` next to your task
 | [Ecosystem](ecosystem.md) | Package starters, module installation, manifest generation |
 | [Testing](testing.md) | Running tests, coverage, CI/CD integration |
 | [Security](security.md) | Security features, event logging, vulnerability reporting |
+| [Decisions](adr/index.md) | Why Bolt works the way it does: a log of design decisions |
 
 ## More resources
 

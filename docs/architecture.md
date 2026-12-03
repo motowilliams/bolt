@@ -440,7 +440,7 @@ exit 0
 
 ## 🎯 Design Philosophy
 
-Bolt makes deliberate architectural choices that prioritize reliability, reproducibility, and immediate action over complexity.
+Bolt makes deliberate architectural choices that prioritize reliability, reproducibility, and immediate action over complexity. Each is recorded with its context and consequences in the [decision log](adr/index.md): [no caching](adr/0004-no-automatic-build-caching.md), [sequential execution](adr/0005-sequential-task-execution.md), and [no task arguments via the CLI](adr/0006-no-task-arguments-via-cli.md).
 
 ### ⚡ Zero Analysis - Immediate Execution
 
