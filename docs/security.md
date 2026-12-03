@@ -1,3 +1,8 @@
+---
+title: Security
+nav_order: 6
+---
+
 # Bolt Security
 
 This document describes Bolt's security features, event logging, and vulnerability reporting.
@@ -58,8 +63,8 @@ Get-Content .bolt/audit.log
 ## Vulnerability Reporting
 
 For security best practices and vulnerability reporting, see:
-- **[SECURITY.md](../SECURITY.md)** - Complete security documentation and analysis
-- **[.well-known/security.txt](../.well-known/security.txt)** - RFC 9116 compliant security policy
+- **[SECURITY.md](https://github.com/motowilliams/bolt/blob/main/SECURITY.md)** - Complete security documentation and analysis
+- **[.well-known/security.txt](https://github.com/motowilliams/bolt/blob/main/.well-known/security.txt)** - RFC 9116 compliant security policy
 
 **Report security vulnerabilities** via [GitHub Security Advisories](https://github.com/motowilliams/bolt/security/advisories/new). Do not report vulnerabilities through public issues.
 
@@ -182,4 +187,4 @@ See [Testing Guide](testing.md) for more details.
 
 ---
 
-[← Back to README](../README.md)
+[← Back to home](index.md)

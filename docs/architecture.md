@@ -1,3 +1,8 @@
+---
+title: Architecture
+nav_order: 3
+---
+
 # Bolt Architecture
 
 This document describes Bolt's internal architecture, design philosophy, and intentional limitations.
@@ -521,4 +526,4 @@ $files | ForEach-Object -Parallel {
 
 ---
 
-[← Back to README](../README.md)
+[← Back to home](index.md)

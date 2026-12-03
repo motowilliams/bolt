@@ -1,3 +1,8 @@
+---
+title: Ecosystem
+nav_order: 4
+---
+
 # Bolt Ecosystem
 
 This document describes Bolt's package starter system, module installation, and manifest generation tools.
@@ -16,7 +21,7 @@ Python application development tasks for formatting, linting, testing, and build
 
 **Requirements:** Python 3.8+ ([Installation](https://www.python.org/downloads/)) or Docker ([Installation](https://docs.docker.com/get-docker/))
 
-See [packages/.build-python/README.md](../packages/.build-python/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-python/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-python/README.md) for detailed documentation, installation instructions, and usage examples.
 
 #### Golang Starter Package
 
@@ -26,7 +31,7 @@ Go application development tasks for building, testing, and formatting Go code w
 
 **Requirements:** Go 1.21+ CLI ([Installation](https://go.dev/doc/install)) or Docker ([Installation](https://docs.docker.com/get-docker/))
 
-See [packages/.build-golang/README.md](../packages/.build-golang/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-golang/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-golang/README.md) for detailed documentation, installation instructions, and usage examples.
 
 #### TypeScript Starter Package
 
@@ -36,7 +41,7 @@ TypeScript/JavaScript application development tasks with automatic Docker fallba
 
 **Requirements:** Node.js 18+ with npm ([Installation](https://nodejs.org/)) or Docker ([Installation](https://docs.docker.com/get-docker/))
 
-See [packages/.build-typescript/README.md](../packages/.build-typescript/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-typescript/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-typescript/README.md) for detailed documentation, installation instructions, and usage examples.
 
 #### dotnet (C#) Starter Package
 
@@ -46,7 +51,7 @@ dotnet/C# application development tasks with automatic Docker fallback.
 
 **Requirements:** .NET SDK 6.0+ ([Installation](https://dotnet.microsoft.com/download)) or Docker ([Installation](https://docs.docker.com/get-docker/))
 
-See [packages/.build-dotnet/README.md](../packages/.build-dotnet/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-dotnet/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-dotnet/README.md) for detailed documentation, installation instructions, and usage examples.
 
 #### Terraform Starter Package
 
@@ -56,7 +61,7 @@ Infrastructure-as-Code tasks for Terraform workflows with automatic Docker fallb
 
 **Requirements:** Terraform CLI ([Installation](https://developer.hashicorp.com/terraform/downloads)) or Docker ([Installation](https://docs.docker.com/get-docker/))
 
-See [packages/.build-terraform/README.md](../packages/.build-terraform/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-terraform/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-terraform/README.md) for detailed documentation, installation instructions, and usage examples.
 
 #### Bicep Starter Package
 
@@ -66,14 +71,14 @@ Infrastructure-as-Code tasks for Azure Bicep workflows.
 
 **Requirements:** Azure Bicep CLI ([Installation](https://aka.ms/bicep-install))
 
-See [packages/.build-bicep/README.md](../packages/.build-bicep/README.md) for detailed documentation, installation instructions, and usage examples.
+See [packages/.build-bicep/README.md](https://github.com/motowilliams/bolt/blob/main/packages/.build-bicep/README.md) for detailed documentation, installation instructions, and usage examples.
 
-See [`packages/README.md`](../packages/README.md) for details on available package starters.
+See [`packages/README.md`](https://github.com/motowilliams/bolt/blob/main/packages/README.md) for details on available package starters.
 
 **Want to create your own package starter?** See the comprehensive guides:
-- **For AI-assisted development**: [`.github/prompts/create-package-starter.prompt.md`](../.github/prompts/create-package-starter.prompt.md)
-- **For developer guidelines**: [`.github/instructions/package-starter-development.instructions.md`](../.github/instructions/package-starter-development.instructions.md)
-- **Package details**: [`packages/README.md`](../packages/README.md#creating-your-own-package-starter)
+- **For AI-assisted development**: [`.github/prompts/create-package-starter.prompt.md`](https://github.com/motowilliams/bolt/blob/main/.github/prompts/create-package-starter.prompt.md)
+- **For developer guidelines**: [`.github/instructions/package-starter-development.instructions.md`](https://github.com/motowilliams/bolt/blob/main/.github/instructions/package-starter-development.instructions.md)
+- **Package details**: [`packages/README.md`](https://github.com/motowilliams/bolt/blob/main/packages/README.md#creating-your-own-package-starter)
 
 ### Using Multiple Package Starters (Multi-Namespace)
 
@@ -384,4 +389,4 @@ Exported Aliases (1): bolt
 
 ---
 
-[← Back to README](../README.md)
+[← Back to home](index.md)

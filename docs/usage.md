@@ -1,3 +1,8 @@
+---
+title: Usage Guide
+nav_order: 2
+---
+
 # Bolt Usage Guide
 
 This document provides detailed information on using Bolt's features, creating tasks, and understanding task execution behaviors.
@@ -492,8 +497,8 @@ Summary: 2 task file(s) validated
 - **`packages/`** - Pre-built task collections for specific toolchains
   - Install by copying starter package tasks to `.build/`
   - Each starter is self-contained with tests and documentation
-  - See [`packages/README.md`](../packages/README.md) for details
+  - See [`packages/README.md`](https://github.com/motowilliams/bolt/blob/main/packages/README.md) for details
 
 ---
 
-[← Back to README](../README.md)
+[← Back to home](index.md)

@@ -1,0 +1,63 @@
+---
+title: Home
+nav_order: 1
+permalink: /
+---
+
+# Bolt! ⚡
+{: .fs-9 }
+
+Lightning-fast build orchestration for PowerShell. Cross-platform, with automatic task discovery and dependency resolution.
+{: .fs-6 .fw-300 }
+
+[Get started](#quick-start){: .btn .btn-primary .fs-5 .mb-4 .mb-md-0 .mr-2 }
+[View on GitHub](https://github.com/motowilliams/bolt){: .btn .fs-5 .mb-4 .mb-md-0 }
+
+---
+
+Bolt is a self-contained PowerShell build system inspired by PSake, Make, and Rake. Bolt itself needs only **PowerShell 7.0+**. Your tasks use the tools already in your environment, such as Python, Go, Terraform, or Bicep.
+
+## Why Bolt
+
+- **Cross-platform:** runs the same on Windows, Linux, and macOS.
+- **Zero-dependency orchestration:** no bundled tools or frameworks.
+- **Automatic task discovery:** drop `Invoke-*.ps1` files in `.build/` with comment-based metadata. No registration needed.
+- **Smart dependencies:** tasks declare dependencies that run in the right order.
+- **Package starters:** ready-made task sets for Python, Go, TypeScript, dotnet, Terraform, and Bicep.
+- **Fast iteration:** use `-Only` to skip dependencies and `-Outline` to preview the plan.
+
+## Quick start
+
+```powershell
+# Download and extract
+irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex
+
+# Run your first build
+.\bolt.ps1 build
+```
+
+On Linux or macOS, download the latest release from [GitHub Releases](https://github.com/motowilliams/bolt/releases), extract it, and run `pwsh bolt.ps1 build`.
+
+```powershell
+.\bolt.ps1 -Help             # list available tasks
+.\bolt.ps1 build -Outline    # preview the execution plan
+.\bolt.ps1 build -Only       # skip dependencies
+```
+
+## Documentation
+
+| Guide | What's in it |
+|:------|:-------------|
+| [Usage Guide](usage.md) | Parameter sets, creating tasks, execution behavior, configuration |
+| [Architecture](architecture.md) | Design philosophy, internal flows, intentional limitations |
+| [Ecosystem](ecosystem.md) | Package starters, module installation, manifest generation |
+| [Testing](testing.md) | Running tests, coverage, CI/CD integration |
+| [Security](security.md) | Security features, event logging, vulnerability reporting |
+
+## More resources
+
+- [Changelog](https://github.com/motowilliams/bolt/blob/main/CHANGELOG.md)
+- [Contributing](https://github.com/motowilliams/bolt/blob/main/CONTRIBUTING.md)
+- [Releases](https://github.com/motowilliams/bolt/releases)
+
+Bolt is released under the [MIT License](https://github.com/motowilliams/bolt/blob/main/LICENSE).
