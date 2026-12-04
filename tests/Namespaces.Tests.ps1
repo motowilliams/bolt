@@ -512,7 +512,7 @@ exit 0
             $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
             New-ProbeModule -Directory $buildPath -FileName 'Root.psm1' -FunctionName 'Get-RootMarker' -Value 'root'
             New-ProbeModule -Directory (Join-Path -Path $buildPath -ChildPath 'lib') -FileName 'Lib.psm1' -FunctionName 'Get-LibMarker' -Value 'lib'
-            New-ProbeModule -Directory (Join-Path -Path (Join-Path -Path $buildPath -ChildPath 'lib') -ChildPath 'deep') -FileName 'Deep.psm1' -FunctionName 'Get-DeepMarker' -Value 'deep'
+            New-ProbeModule -Directory (Join-Path -Path $buildPath -ChildPath 'lib' -AdditionalChildPath 'deep') -FileName 'Deep.psm1' -FunctionName 'Get-DeepMarker' -Value 'deep'
             New-ProbeTask -Directory $buildPath -TaskName 'rootprobe' -Probe 'Get-RootMarker', 'Get-LibMarker', 'Get-DeepMarker'
 
             $result = Invoke-Bolt -Arguments @('rootprobe')
@@ -524,7 +524,7 @@ exit 0
         }
 
         It "Should not import modules from a directory nested below a namespaced directory" {
-            $bicepPath = Join-Path -Path (Join-Path -Path $script:TempTestRoot -ChildPath '.build') -ChildPath 'bicep'
+            $bicepPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build' -AdditionalChildPath 'bicep'
             New-ProbeModule -Directory $bicepPath -FileName 'Bicep.psm1' -FunctionName 'Get-BicepMarker' -Value 'bicep'
             New-ProbeModule -Directory (Join-Path -Path $bicepPath -ChildPath 'helpers') -FileName 'Helper.psm1' -FunctionName 'Get-HelperMarker' -Value 'helper'
             New-ProbeTask -Directory $bicepPath -TaskName 'probe' -Probe 'Get-BicepMarker', 'Get-HelperMarker'
