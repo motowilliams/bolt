@@ -107,7 +107,7 @@ Write-Output $data  # For pipeline consumption by other tools
 
 **Shared Modules:**
 
-Any `*.psm1` file in a task's directory is imported (in name order) before that task runs, so tasks can share helpers without `Import-Module`. Modules outside the project root are skipped with a warning. Namespaced subdirectories (e.g. `.build/bicep/`) only get their own modules.
+Any `*.psm1` file in a task's directory is imported (in name order) before that task runs, so tasks can share helpers without `Import-Module`. The scan covers only that directory and is not recursive. Namespaced subdirectories of the default `.build/` (e.g. `.build/bicep/`) only get their own modules. The behavior is covered by `tests/Namespaces.Tests.ps1`.
 
 **Pipeline Between Tasks:**
 

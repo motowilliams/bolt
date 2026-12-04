@@ -362,8 +362,10 @@ exit 0
 ```
 
 Rules:
-- Only the task's own directory is scanned. Namespaced subdirectories (e.g. `.build/bicep/`) use their own modules, not the parent's.
-- Modules must live inside the project directory. Anything resolving outside it is skipped with a warning.
+- Modules are loaded from the task's own directory: `.build/` by default, or the directory you set with `-TaskDirectory`.
+- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not imported.
+- Namespaced subdirectories of the default `.build/` (for example `.build/bicep/`) use their own modules. They don't get the parent's modules, and the parent's tasks don't get theirs. Namespaced subdirectories apply only to the default `.build/` directory; a custom `-TaskDirectory` is scanned without them.
+- Only `*.psm1` files are imported. Other scripts in the directory are not loaded.
 - Use `-Verbose` to see which modules are imported.
 
 ### Task Parameter Limitations

@@ -409,7 +409,7 @@ When external tasks execute, Bolt injects:
 1. **`$BoltConfig` object**: Project configuration from `bolt.settings.json`
 2. **Utility functions**: Helper functions like `Get-TaskConfig`, `Get-ProjectRoot`
 3. **Context variables**: `$TaskScriptRoot` pointing to task's directory
-4. **Shared modules**: every `*.psm1` in the task's directory, imported in name order before the task script runs (modules resolving outside the project root are skipped with a warning)
+4. **Shared modules**: every `*.psm1` in the task's directory, imported in name order before the task script runs
 
 This allows tasks to access project settings, utilities, and shared helper modules without importing anything themselves.
 
