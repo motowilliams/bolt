@@ -5,5 +5,7 @@ url: https://motowilliams.github.io
 baseurl: /bolt
 search_enabled: true
 heading_anchors: true
+mermaid:
+  version: "10.9.3"
 aux_links:
   "View on GitHub": "https://github.com/motowilliams/bolt"

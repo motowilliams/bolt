@@ -18,7 +18,7 @@ Tasks should run identically locally and in CI (the "90/10 rule"). Use the same 
 
 ## Consequences
 
-- CI configuration reduces to `pwsh -File bolt.ps1 build`.
+- CI runs the same command developers run (the architecture guide's GitHub Actions example is `pwsh -File bolt.ps1 build`).
 - Task authors take on the discipline of avoiding CI-only branches.
 
-**Source:** `docs/architecture.md` (Philosophy), `PRD.md`.
+**Source:** `docs/architecture.md` (Philosophy), `PRD.md`, and `.github/copilot-instructions.md`, where the 90/10 rule first appears (commit `318fb66`, under the project's old name).

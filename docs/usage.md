@@ -493,8 +493,7 @@ Summary: 2 task file(s) validated
 ├── .build/                     # User-customizable task templates (placeholders)
 │   ├── Invoke-Build.ps1        # Build task template
 │   ├── Invoke-Format.ps1       # Format task template
-│   ├── Invoke-Lint.ps1         # Lint task template
-│   └── Common.psm1             # Optional shared module (auto-imported)
+│   └── Invoke-Lint.ps1         # Lint task template
 ├── packages/                   # Package starters (pre-built task collections)
 │   ├── README.md               # Package starter documentation
 │   └── .build-bicep/           # Bicep starter package (IaC tasks)

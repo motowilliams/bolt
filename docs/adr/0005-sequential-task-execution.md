@@ -22,6 +22,14 @@ Bolt runs tasks one at a time, in dependency order. It will not run tasks in par
 - Parallel runs cause non-deterministic failures and interleaved output that is hard to debug.
 - Sequential order makes CI results repeatable: a build fails or passes for the same reason every time.
 
+## Alternatives
+
+- Parallelism inside a single task, for example `ForEach-Object -Parallel` over many files, while the orchestrator stays sequential.
+
+## Do not reintroduce
+
+Do not run tasks concurrently in the orchestrator, including "safe" subsets of tasks. If someone asks for speed, point them to in-task parallelism.
+
 ## Consequences
 
 - Reliability and debuggability take priority over orchestration-level speed.

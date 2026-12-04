@@ -20,11 +20,18 @@ Records are numbered in the order their decisions landed on `main`. The date on 
 | [0005](0005-sequential-task-execution.md) | Sequential task execution | Accepted | 2026-01-12 | #90 |
 | [0006](0006-no-task-arguments-via-cli.md) | No task argument passing via the CLI | Accepted | 2026-01-12 | #90, #93 |
 | [0007](0007-discover-tasks-by-filename.md) | Discover tasks by `Invoke-*.ps1` filename | Accepted | 2026-01-27 | #108 |
-| [0008](0008-auto-import-shared-modules.md) | Auto-import shared modules | Accepted | 2026-12-03 | #127 |
-| [0009](0009-default-settings-file-name.md) | Default settings file is `bolt.settings.json` | Accepted | 2026-12-03 | #128 |
 
-## Adding a decision
+## When to add a record
 
-Records are for decisions about how Bolt itself behaves or is built, where the reasoning is worth keeping and a future change might wrongly undo it. Not every change needs one, and decisions about the documentation site or its hosting don't.
+Add a record only for a decision that meets all three:
+- it is about how Bolt itself behaves or is built (not the documentation site or its hosting),
+- it is hard to reverse or affects users or contributors, and
+- someone could plausibly undo it by accident.
 
-Copy the newest record, take the next number, and fill in Status, Date, Context, Decision, and Consequences. Add a row to the table above. If a decision replaces an older one, set the old record's status to `Superseded by NNNN` instead of editing its text.
+Features, renames, and bug fixes belong in the changelog and the usage guide, not here. Not every change needs a record.
+
+## How to add one
+
+Copy the newest record, take the next number, and fill in Status, Date, Context, Decision, and Consequences. Add **Alternatives** (what else was considered, or what to do instead) whenever there are real ones, and a **Do not reintroduce** line when the decision exists to stop something from coming back. Add a row to the table above.
+
+If a decision is replaced, set the old record's status to `Superseded by NNNN` instead of editing its text. If a proposal is turned down, record it with status `Rejected` so it is not proposed again.

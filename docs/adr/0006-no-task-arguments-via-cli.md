@@ -23,6 +23,16 @@ Bolt does not pass named arguments from its command line to tasks. Project setti
 - Separating Bolt's parameters from a task's would need complex argument parsing.
 - Calling a task script directly still accepts parameters, but it skips dependency resolution.
 
+## Alternatives
+
+- `bolt.settings.json`, injected as `$BoltConfig` (preferred).
+- Environment variables, for dynamic or runtime values.
+- Invoking the task script directly (for example `.\Invoke-Deploy.ps1 -Environment prod`), which skips dependency resolution.
+
+## Do not reintroduce
+
+Do not add pass-through parameters from `bolt.ps1` to tasks. If someone asks for them, explain the ambiguity and collision problems above and point them to the alternatives.
+
 ## Consequences
 
 - Configuration is typed and validated against a schema, and it is the same for every task.
