@@ -418,9 +418,41 @@ exit 0
 
 Describe "Shared Module Auto-Import" -Tag "Core", "Modules" {
 
+    BeforeAll {
+        # Writes a module file that exports one function returning a fixed value
+        function New-ProbeModule {
+            param(
+                [string]$Directory,
+                [string]$FileName,
+                [string]$FunctionName,
+                [string]$Value
+            )
+            New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+            $content = "function $FunctionName { '$Value' }`nExport-ModuleMember -Function $FunctionName`n"
+            Set-Content -Path (Join-Path -Path $Directory -ChildPath $FileName) -Value $content
+        }
+
+        # Writes a task that reports, for each named function, its value or "absent"
+        function New-ProbeTask {
+            param(
+                [string]$Directory,
+                [string]$TaskName,
+                [string[]]$Probe
+            )
+            New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+            $lines = @("# TASK: $TaskName", '# DESCRIPTION: Probe for shared modules')
+            foreach ($fn in $Probe) {
+                $lines += 'if (Get-Command ' + $fn + ' -ErrorAction SilentlyContinue) { Write-Host "probe ' + $fn + '=$(' + $fn + ')" } else { Write-Host "probe ' + $fn + '=absent" }'
+            }
+            $lines += 'exit 0'
+            Set-Content -Path (Join-Path -Path $Directory -ChildPath "Invoke-$TaskName.ps1") -Value ($lines -join "`n")
+        }
+    }
+
     BeforeEach {
         Get-ChildItem -Path $script:TempTestRoot -Directory -Filter '.build*' -Force -ErrorAction SilentlyContinue |
             Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path (Join-Path -Path $script:TempTestRoot -ChildPath 'custom-tasks') -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     It "Should auto-import *.psm1 modules for every task in the same directory" {
@@ -444,5 +476,132 @@ exit 0
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match 'one: shared-module-works'
         $result.Output | Should -Match 'two: shared-module-works'
+    }
+
+    Context "Nested directories inside the task directory" {
+        It "Should give a namespaced task its own modules and not the parent's" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            $bicepPath = Join-Path -Path $buildPath -ChildPath 'bicep'
+            New-ProbeModule -Directory $buildPath -FileName 'Root.psm1' -FunctionName 'Get-RootMarker' -Value 'root'
+            New-ProbeModule -Directory $bicepPath -FileName 'Bicep.psm1' -FunctionName 'Get-BicepMarker' -Value 'bicep'
+            New-ProbeTask -Directory $bicepPath -TaskName 'probe' -Probe 'Get-RootMarker', 'Get-BicepMarker'
+
+            $result = Invoke-Bolt -Arguments @('bicep-probe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-BicepMarker=bicep'
+            $result.Output | Should -Match 'probe Get-RootMarker=absent'
+        }
+
+        It "Should not give a root-level task the modules of a namespaced subdirectory" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            $bicepPath = Join-Path -Path $buildPath -ChildPath 'bicep'
+            New-ProbeModule -Directory $buildPath -FileName 'Root.psm1' -FunctionName 'Get-RootMarker' -Value 'root'
+            New-ProbeModule -Directory $bicepPath -FileName 'Bicep.psm1' -FunctionName 'Get-BicepMarker' -Value 'bicep'
+            New-ProbeTask -Directory $buildPath -TaskName 'rootprobe' -Probe 'Get-RootMarker', 'Get-BicepMarker'
+            New-ProbeTask -Directory $bicepPath -TaskName 'probe' -Probe 'Get-BicepMarker'
+
+            $result = Invoke-Bolt -Arguments @('rootprobe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-RootMarker=root'
+            $result.Output | Should -Match 'probe Get-BicepMarker=absent'
+        }
+
+        It "Should not import modules from a subdirectory that has no tasks (scan is not recursive)" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            New-ProbeModule -Directory $buildPath -FileName 'Root.psm1' -FunctionName 'Get-RootMarker' -Value 'root'
+            New-ProbeModule -Directory (Join-Path -Path $buildPath -ChildPath 'lib') -FileName 'Lib.psm1' -FunctionName 'Get-LibMarker' -Value 'lib'
+            New-ProbeModule -Directory (Join-Path -Path $buildPath -ChildPath 'lib' -AdditionalChildPath 'deep') -FileName 'Deep.psm1' -FunctionName 'Get-DeepMarker' -Value 'deep'
+            New-ProbeTask -Directory $buildPath -TaskName 'rootprobe' -Probe 'Get-RootMarker', 'Get-LibMarker', 'Get-DeepMarker'
+
+            $result = Invoke-Bolt -Arguments @('rootprobe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-RootMarker=root'
+            $result.Output | Should -Match 'probe Get-LibMarker=absent'
+            $result.Output | Should -Match 'probe Get-DeepMarker=absent'
+        }
+
+        It "Should not import modules from a directory nested below a namespaced directory" {
+            $bicepPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build' -AdditionalChildPath 'bicep'
+            New-ProbeModule -Directory $bicepPath -FileName 'Bicep.psm1' -FunctionName 'Get-BicepMarker' -Value 'bicep'
+            New-ProbeModule -Directory (Join-Path -Path $bicepPath -ChildPath 'helpers') -FileName 'Helper.psm1' -FunctionName 'Get-HelperMarker' -Value 'helper'
+            New-ProbeTask -Directory $bicepPath -TaskName 'probe' -Probe 'Get-BicepMarker', 'Get-HelperMarker'
+
+            $result = Invoke-Bolt -Arguments @('bicep-probe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-BicepMarker=bicep'
+            $result.Output | Should -Match 'probe Get-HelperMarker=absent'
+        }
+    }
+
+    Context "Custom task directory" {
+        It "Should import modules from a custom -TaskDirectory and ignore .build modules" {
+            $customPath = Join-Path -Path $script:TempTestRoot -ChildPath 'custom-tasks'
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            New-ProbeModule -Directory $customPath -FileName 'Custom.psm1' -FunctionName 'Get-CustomMarker' -Value 'custom'
+            New-ProbeModule -Directory $buildPath -FileName 'Root.psm1' -FunctionName 'Get-RootMarker' -Value 'root'
+            New-ProbeTask -Directory $customPath -TaskName 'probe' -Probe 'Get-CustomMarker', 'Get-RootMarker'
+
+            $result = Invoke-Bolt -Arguments @('probe', '-TaskDirectory', 'custom-tasks')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-CustomMarker=custom'
+            $result.Output | Should -Match 'probe Get-RootMarker=absent'
+        }
+
+        It "Should not discover tasks in subdirectories of a custom -TaskDirectory (namespaces apply only to the default .build)" {
+            $customPath = Join-Path -Path $script:TempTestRoot -ChildPath 'custom-tasks'
+            $nsPath = Join-Path -Path $customPath -ChildPath 'infra'
+            New-ProbeModule -Directory $nsPath -FileName 'Infra.psm1' -FunctionName 'Get-InfraMarker' -Value 'infra'
+            New-ProbeTask -Directory $nsPath -TaskName 'probe' -Probe 'Get-InfraMarker'
+
+            $result = Invoke-Bolt -Arguments @('infra-probe', '-TaskDirectory', 'custom-tasks')
+
+            $result.ExitCode | Should -Not -Be 0
+            ($result.Output + $result.Error) | Should -Match "not found"
+            $result.Output | Should -Not -Match 'probe Get-InfraMarker'
+        }
+    }
+
+    Context "Import rules" {
+        It "Should import modules in name order so a later module overrides an earlier one" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            # Created in reverse order on purpose: B-second first, then A-first
+            New-ProbeModule -Directory $buildPath -FileName 'B-second.psm1' -FunctionName 'Get-Order' -Value 'second'
+            New-ProbeModule -Directory $buildPath -FileName 'A-first.psm1' -FunctionName 'Get-Order' -Value 'first'
+            New-ProbeTask -Directory $buildPath -TaskName 'probe' -Probe 'Get-Order'
+
+            $result = Invoke-Bolt -Arguments @('probe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-Order=second'
+        }
+
+        It "Should only import *.psm1 files, not other scripts in the directory" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            New-Item -ItemType Directory -Path $buildPath -Force | Out-Null
+            Set-Content -Path (Join-Path -Path $buildPath -ChildPath 'Helper.ps1') -Value "function Get-ScriptMarker { 'script' }"
+            New-ProbeModule -Directory $buildPath -FileName 'Real.psm1' -FunctionName 'Get-ModuleMarker' -Value 'module'
+            New-ProbeTask -Directory $buildPath -TaskName 'probe' -Probe 'Get-ModuleMarker', 'Get-ScriptMarker'
+
+            $result = Invoke-Bolt -Arguments @('probe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-ModuleMarker=module'
+            $result.Output | Should -Match 'probe Get-ScriptMarker=absent'
+        }
+
+        It "Should run tasks normally when the directory has no modules" {
+            $buildPath = Join-Path -Path $script:TempTestRoot -ChildPath '.build'
+            New-ProbeTask -Directory $buildPath -TaskName 'probe' -Probe 'Get-AnythingMarker'
+
+            $result = Invoke-Bolt -Arguments @('probe')
+
+            $result.ExitCode | Should -Be 0
+            $result.Output | Should -Match 'probe Get-AnythingMarker=absent'
+        }
     }
 }

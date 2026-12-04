@@ -257,7 +257,7 @@ Tasks in a dependency chain do **NOT** pass pipeline objects to each other:
 
 ### Configuration Management with `bolt.settings.json`
 
-**The recommended way to manage project-level settings** is through `bolt.settings.json` (the legacy name `bolt.config.json` is still supported):
+**The recommended way to manage project-level settings** is through `bolt.settings.json`:
 
 ```powershell
 # Create a configuration file (manually or via -AddVariable)
@@ -340,7 +340,33 @@ exit 0
 
 ### Shared Modules
 
-Place PowerShell modules (`*.psm1`) in the same directory as your task files (e.g. `.build/Common.psm1`). Bolt automatically imports every `*.psm1` in a task's directory, in name order, before running that task, so tasks don't need their own `Import-Module` calls. Modules must resolve inside the project directory. Namespaced subdirectories (e.g. `.build/bicep/`) use their own modules.
+Share code between tasks by placing PowerShell modules (`*.psm1`) in the same directory as your task files. Bolt imports every `*.psm1` in a task's directory, in name order, before running that task, so tasks don't need their own `Import-Module` calls.
+
+```powershell
+# .build/Common.psm1
+function Get-ArtifactPath {
+    param([string]$Name)
+    Join-Path 'artifacts' $Name
+}
+Export-ModuleMember -Function Get-ArtifactPath
+```
+
+```powershell
+# .build/Invoke-Package.ps1
+# TASK: package
+# DESCRIPTION: Packages build output
+# DEPENDS: build
+
+Write-Host "Writing to $(Get-ArtifactPath 'app.zip')" -ForegroundColor Cyan
+exit 0
+```
+
+Rules:
+- Modules are loaded from the task's own directory: `.build/` by default, or the directory you set with `-TaskDirectory`.
+- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not imported.
+- Namespaced subdirectories of the default `.build/` (for example `.build/bicep/`) use their own modules. They don't get the parent's modules, and the parent's tasks don't get theirs. Namespaced subdirectories apply only to the default `.build/` directory; a custom `-TaskDirectory` is scanned without them.
+- Only `*.psm1` files are imported. Other scripts in the directory are not loaded.
+- Use `-Verbose` to see which modules are imported.
 
 ### Task Parameter Limitations
 
@@ -483,6 +509,7 @@ Summary: 2 task file(s) validated
 ├── tests/                      # Core Bolt tests
 │   ├── fixtures/               # Mock tasks for testing
 │   ├── bolt.Tests.ps1          # Core orchestration tests
+│   ├── Namespaces.Tests.ps1    # Namespace resolution and shared module tests
 │   ├── security/
 │   │   ├── Security.Tests.ps1  # Security validation tests
 │   │   ├── SecurityTxt.Tests.ps1 # RFC 9116 compliance tests

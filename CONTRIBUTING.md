@@ -12,6 +12,10 @@ Thank you for considering contributing to Bolt! 🎉
 
 **Keep it simple, keep it self-contained.** Bolt is designed to have zero external dependencies beyond PowerShell 7.0+ (tools like Bicep, Git, etc. are optional via package starters).
 
+Significant design decisions are recorded as short ADRs in [`docs/adr/`](docs/adr/index.md). Read them before changing core behavior (for example caching, parallelism, or task arguments, which are deliberate non-goals). If you make or reverse a significant decision, add or supersede a record. The index explains when a change needs one.
+
+**Documentation layout:** keep `README.md` a short overview (the pitch, a quick start, a feature summary, and links). Put detail in the matching guide under `docs/`: usage, architecture, testing, ecosystem, or security. The README was once a 2,287-line file that overwhelmed new readers, so don't grow it back; add to a guide instead. Links from `docs/` to files outside `docs/` must be absolute GitHub URLs, because the published site cannot serve them.
+
 ## Getting Started
 
 1. **Fork and clone** the repository
@@ -100,6 +104,10 @@ Write-Output $data  # For pipeline consumption by other tools
 ```
 
 **Why this matters**: When bolt.ps1 executes tasks, it creates a script block that dot-sources your task script, then executes that block with the call operator `&`, which discards pipeline output by default. Use `Write-Host` for user-facing output. You can use `Write-Output` if you need to emit pipeline objects (for example, if your task is being called in a pipeline context), but note that pipeline output will not propagate between tasks.
+
+**Shared Modules:**
+
+Any `*.psm1` file in a task's directory is imported (in name order) before that task runs, so tasks can share helpers without `Import-Module`. The scan covers only that directory and is not recursive. Namespaced subdirectories of the default `.build/` (e.g. `.build/bicep/`) only get their own modules. The behavior is covered by `tests/Namespaces.Tests.ps1`.
 
 **Pipeline Between Tasks:**
 

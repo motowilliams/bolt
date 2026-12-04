@@ -275,7 +275,8 @@ flowchart TD
     CheckBounds -->|Yes| InjectUtils[Inject BoltConfig and utilities]
     
     InjectUtils --> SetContext[Set TaskScriptRoot variable]
-    SetContext --> PushLoc[Push-Location to task directory]
+    SetContext --> ImportModules["Import shared *.psm1 from task directory"]
+    ImportModules --> PushLoc[Push-Location to task directory]
     PushLoc --> DotSource[Dot-source task script]
     DotSource --> PopLoc[Pop-Location]
     
@@ -408,8 +409,9 @@ When external tasks execute, Bolt injects:
 1. **`$BoltConfig` object**: Project configuration from `bolt.settings.json`
 2. **Utility functions**: Helper functions like `Get-TaskConfig`, `Get-ProjectRoot`
 3. **Context variables**: `$TaskScriptRoot` pointing to task's directory
+4. **Shared modules**: every `*.psm1` in the task's directory, imported in name order before the task script runs
 
-This allows tasks to access project settings and utilities without importing modules.
+This allows tasks to access project settings, utilities, and shared helper modules without importing anything themselves.
 
 #### Example Task File
 
@@ -438,7 +440,7 @@ exit 0
 
 ## 🎯 Design Philosophy
 
-Bolt makes deliberate architectural choices that prioritize reliability, reproducibility, and immediate action over complexity.
+Bolt makes deliberate architectural choices that prioritize reliability, reproducibility, and immediate action over complexity. Each is recorded with its context and consequences in the [decision log](adr/index.md): [no caching](adr/0004-no-automatic-build-caching.md), [sequential execution](adr/0005-sequential-task-execution.md), and [no task arguments via the CLI](adr/0006-no-task-arguments-via-cli.md).
 
 ### ⚡ Zero Analysis - Immediate Execution
 

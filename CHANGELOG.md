@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
+- **Documentation site**: Docs are now published at https://motowilliams.github.io/bolt/ (GitHub Pages)
 
 ### Changed
 - **Config file name**: Bolt now prefers `bolt.settings.json` over `bolt.config.json`
