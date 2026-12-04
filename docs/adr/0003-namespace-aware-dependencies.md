@@ -21,6 +21,6 @@ A namespaced task resolves each dependency by looking first for a namespace-pref
 - Starter packages use their own tasks by default.
 - Projects that had a root task and a namespaced task with the same name saw behavior change. The migration is to copy the root task into the namespace directory.
 - `-Outline` and the execution-order logic use the same namespace-aware resolution so previews match execution.
-- Shared modules follow the same boundary: a namespaced directory uses its own modules (see [0009](0009-auto-import-shared-modules.md)).
+- Shared modules follow the same boundary: a namespaced directory uses its own modules (see [0008](0008-auto-import-shared-modules.md)).
 
 **Source:** `CHANGELOG.md` (0.7.0), `docs/architecture.md`.

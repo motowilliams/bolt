@@ -1,10 +1,10 @@
 ---
-title: 0009 Auto-import shared modules
+title: 0008 Auto-import shared modules
 parent: Decisions
-nav_order: 9
+nav_order: 8
 ---
 
-# 0009. Auto-import shared modules
+# 0008. Auto-import shared modules
 
 **Status:** Accepted | **Date:** 2026-12-03 (#127)
 

@@ -1,10 +1,10 @@
 ---
-title: 0010 Default settings file name
+title: 0009 Default settings file name
 parent: Decisions
-nav_order: 10
+nav_order: 9
 ---
 
-# 0010. Default settings file is `bolt.settings.json`
+# 0009. Default settings file is `bolt.settings.json`
 
 **Status:** Accepted | **Date:** 2026-12-03 (#128)
 
