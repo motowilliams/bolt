@@ -20,6 +20,12 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/Namespaces.Tests.ps1`** - Namespace-aware dependency resolution and shared module auto-import tests
 
+- **`tests/InstallScript.Tests.ps1`** - `install.sh` tests
+  - Runs the script with a fake `pwsh` on PATH
+  - Covers PowerShell missing, the download URL, reconnecting stdin to the terminal, and exit codes
+  - Skipped when no POSIX `sh` is available
+  - Tag: `Core`, `InstallScript`
+
 - **`tests/SettingsSchema.Tests.ps1`** - Settings schema validation tests
   - `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable` against `bolt.settings.schema.json`
   - Covers wrong types, disallowed values, broken JSON, a missing schema file, and files left unchanged on refusal
