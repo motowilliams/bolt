@@ -1,8 +1,8 @@
 title: Bolt
 description: Lightning-fast, cross-platform build orchestration for PowerShell
 remote_theme: just-the-docs/just-the-docs
-url: https://motowilliams.github.io
-baseurl: /bolt
+url: https://bolt.motowilliams.com
+baseurl: ""
 search_enabled: true
 heading_anchors: true
 mermaid:

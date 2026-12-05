@@ -6,7 +6,7 @@
 
 > **Lightning-fast Build Orchestration for PowerShell!**
 
-📖 **Documentation: [motowilliams.github.io/bolt](https://motowilliams.github.io/bolt/)**
+📖 **Documentation: [bolt.motowilliams.com](https://bolt.motowilliams.com/)**
 
 A self-contained, **cross-platform** PowerShell build system with automatic task discovery and dependency resolution. Inspired by PSake, Make, and Rake. **Zero dependency orchestration** - Bolt itself requires only PowerShell 7.0+, then uses the tools already in your environment.
 
@@ -201,7 +201,7 @@ Color-coded (Cyan headers, Green success, Red errors), progress indicators, cons
 
 ## 📚 Documentation
 
-Browse the docs online at **[motowilliams.github.io/bolt](https://motowilliams.github.io/bolt/)**, or read the files directly:
+Browse the docs online at **[bolt.motowilliams.com](https://bolt.motowilliams.com/)**, or read the files directly:
 
 ### Core Documentation
 
