@@ -9,17 +9,19 @@ permalink: /adr/
 
 Architecture decision records (ADRs) for Bolt. Each record captures one decision: the context, what was decided, and the consequences. Newer records can supersede older ones, but old records stay so the reasoning is never lost.
 
-Records are numbered in the order their decisions landed on `main`. The date on each record is that landing date, taken from git history, with the commit or pull request that introduced it. Most of these decisions were first written down in `architecture.md`, `PRD.md`, `IMPLEMENTATION.md`, or the changelog, and the records carry that original rationale.
+Records are numbered in the order their decisions landed on `main`. The date on each record is that landing date, taken from git history, with the commit or pull request that introduced it. Most of these decisions were first written down in `architecture.md`, the old product requirements document, `IMPLEMENTATION.md`, or the changelog, and the records carry that original rationale.
 
-| # | Decision | Status | Landed | Commit / PR |
-|:--|:---------|:-------|:-------|:------------|
-| [0001](0001-local-first-execution.md) | Local-first: same commands locally and in CI | Accepted | 2025-10-17 | `318fb66` |
-| [0002](0002-zero-dependency-orchestration.md) | Zero-dependency orchestration | Accepted | 2025-10-17 | `300df27` |
-| [0003](0003-namespace-aware-dependencies.md) | Namespace-aware dependency resolution | Accepted | 2026-01-06 | `55d1d2b` |
-| [0004](0004-no-automatic-build-caching.md) | No automatic build caching | Accepted | 2026-01-12 | #90 |
-| [0005](0005-sequential-task-execution.md) | Sequential task execution | Accepted | 2026-01-12 | #90 |
-| [0006](0006-no-task-arguments-via-cli.md) | No task argument passing via the CLI | Accepted | 2026-01-12 | #90, #93 |
-| [0007](0007-discover-tasks-by-filename.md) | Discover tasks by `Invoke-*.ps1` filename | Accepted | 2026-01-27 | #108 |
+| # | Decision | Type | Status | Landed | Commit / PR |
+|:--|:---------|:-----|:-------|:-------|:------------|
+| [0001](0001-local-first-execution.md) | Local-first: same commands locally and in CI | Principle | Accepted | 2025-10-17 | `318fb66` |
+| [0002](0002-zero-dependency-orchestration.md) | Zero-dependency orchestration | Principle | Accepted | 2025-10-17 | `300df27` |
+| [0003](0003-namespace-aware-dependencies.md) | Namespace-aware dependency resolution | Decision | Accepted | 2026-01-06 | `55d1d2b` |
+| [0004](0004-no-automatic-build-caching.md) | No automatic build caching | Non-goal | Accepted | 2026-01-12 | #90 |
+| [0005](0005-sequential-task-execution.md) | Sequential task execution | Non-goal | Accepted | 2026-01-12 | #90 |
+| [0006](0006-no-task-arguments-via-cli.md) | No task argument passing via the CLI | Non-goal | Accepted | 2026-01-12 | #90, #93 |
+| [0007](0007-discover-tasks-by-filename.md) | Discover tasks by `Invoke-*.ps1` filename | Decision | Accepted | 2026-01-27 | #108 |
+
+**Type** shows what kind of record it is: a *Principle* is a guiding rule, a *Decision* is a choice between real alternatives, and a *Non-goal* is something Bolt deliberately will not do. Scan the Type column for Non-goal to see everything that is out of scope.
 
 ## When to add a record
 

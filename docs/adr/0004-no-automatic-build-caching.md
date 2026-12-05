@@ -38,4 +38,4 @@ Do not add input tracking, change detection, or skip-if-unchanged logic to the o
 - Every run without `-Only` runs every task fresh, with no hidden state.
 - Tasks that want caching implement it themselves.
 
-**Source:** `docs/architecture.md`, `PRD.md` section 4.1, `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.
+**Source:** `docs/architecture.md`, the former `PRD.md` section 4.1 (since removed), `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.
