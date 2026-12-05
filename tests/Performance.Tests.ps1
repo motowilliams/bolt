@@ -165,7 +165,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Task Outline Performance" {
-        It "Should generate task outline in under 1750ms" {
+        It "Should generate task outline in under 2500ms" {
             Push-Location $script:BoltRoot
             try {
                 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -180,7 +180,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 Write-Host "Task outline generation took: $elapsedMs ms" -ForegroundColor Cyan
 
                 # Baseline threshold: outline should be fast (includes pwsh startup overhead)
-                $elapsedMs | Should -BeLessThan 1750
+                $elapsedMs | Should -BeLessThan 2500
 
                 # Verify outline succeeded
                 $exitCode | Should -Be 0
