@@ -625,23 +625,20 @@ function Get-BoltUtilities {
 }
 
 
-function Get-BoltConfigFile {
+function Find-BoltConfigFile {
     <#
     .SYNOPSIS
-        Loads the bolt.settings.json (legacy: bolt.config.json) file from the project root
+        Finds the bolt.settings.json (legacy: bolt.config.json) file for the project
     .DESCRIPTION
         Searches for bolt.settings.json starting from the configured .build directory,
         searching upward until the first config file is found or reaching the project root.
         Respects module mode ($env:BOLT_PROJECT_ROOT) and script mode ($PSScriptRoot).
-
-        Returns an empty hashtable if the config file doesn't exist.
-        Logs warnings for malformed JSON but doesn't fail.
     .PARAMETER ScriptRoot
         The effective script root (project root) to start searching from
     .PARAMETER TaskDirectory
         The task directory name (default: .build) to start the search
     .OUTPUTS
-        Hashtable containing user-defined variables from the config file
+        The full path of the config file, or $null if there is none
     #>
     [CmdletBinding()]
     param(
@@ -708,6 +705,37 @@ function Get-BoltConfigFile {
         }
     }
 
+    return $configPath
+}
+
+
+function Get-BoltConfigFile {
+    <#
+    .SYNOPSIS
+        Loads the bolt.settings.json (legacy: bolt.config.json) file from the project root
+    .DESCRIPTION
+        Finds the config file with Find-BoltConfigFile and parses it.
+
+        Returns an empty hashtable if the config file doesn't exist.
+        Logs warnings for malformed JSON but doesn't fail.
+    .PARAMETER ScriptRoot
+        The effective script root (project root) to start searching from
+    .PARAMETER TaskDirectory
+        The task directory name (default: .build) to start the search
+    .OUTPUTS
+        Hashtable containing user-defined variables from the config file
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ScriptRoot,
+
+        [Parameter(Mandatory = $false)]
+        [string]$TaskDirectory = ".build"
+    )
+
+    $configPath = Find-BoltConfigFile -ScriptRoot $ScriptRoot -TaskDirectory $TaskDirectory
+
     # Return empty hashtable if config doesn't exist
     if (-not $configPath) {
         Write-Verbose "No bolt.settings.json or bolt.config.json found, using empty configuration"
@@ -726,6 +754,87 @@ function Get-BoltConfigFile {
         Write-Warning "Failed to load config from '$configPath': $_"
         Write-Warning "Using empty configuration. Please check the JSON syntax."
         return @{}
+    }
+}
+
+
+function Test-BoltSettingsJson {
+    <#
+    .SYNOPSIS
+        Checks settings JSON against bolt.settings.schema.json
+    .DESCRIPTION
+        Returns one message per problem, each naming the offending path (for example
+        "... at '/Environment'"). Returns nothing when the JSON is valid.
+
+        Invalid JSON syntax is always reported. The schema check is skipped, with a
+        verbose message, when bolt.settings.schema.json is not next to bolt.ps1 or when
+        this PowerShell cannot evaluate the schema, so it never blocks a working setup.
+    .PARAMETER Json
+        The settings JSON text to check
+    .OUTPUTS
+        String messages, one per problem
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Json
+    )
+
+    if (-not (Test-Json -Json $Json -ErrorAction SilentlyContinue)) {
+        return 'Cannot parse the JSON.'
+    }
+
+    $schemaPath = Join-Path -Path $PSScriptRoot -ChildPath 'bolt.settings.schema.json'
+    if (-not (Test-Path -Path $schemaPath)) {
+        Write-Verbose "Schema file not found at '$schemaPath', skipping schema validation"
+        return
+    }
+
+    try {
+        $schemaErrors = $null
+        $null = Test-Json -Json $Json -SchemaFile $schemaPath -ErrorVariable schemaErrors -ErrorAction SilentlyContinue
+    }
+    catch {
+        Write-Verbose "Schema validation is not available in this PowerShell: $_"
+        return
+    }
+
+    foreach ($schemaError in $schemaErrors) {
+        $schemaError.Exception.Message -replace '^The JSON is not valid with the schema:\s*', ''
+    }
+}
+
+
+function Test-BoltSettingsFile {
+    <#
+    .SYNOPSIS
+        Checks the project's settings file against the schema
+    .PARAMETER ScriptRoot
+        The effective script root (project root)
+    .PARAMETER TaskDirectory
+        The task directory name (default: .build)
+    .OUTPUTS
+        $null when there is no settings file, otherwise an object with FileName and Errors
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ScriptRoot,
+
+        [Parameter(Mandatory = $false)]
+        [string]$TaskDirectory = ".build"
+    )
+
+    $configPath = Find-BoltConfigFile -ScriptRoot $ScriptRoot -TaskDirectory $TaskDirectory
+    if (-not $configPath) {
+        return $null
+    }
+
+    $raw = Get-Content -Path $configPath -Raw -ErrorAction SilentlyContinue
+    return [PSCustomObject]@{
+        FileName = Split-Path -Path $configPath -Leaf
+        Errors   = @(Test-BoltSettingsJson -Json "$raw")
     }
 }
 
@@ -855,6 +964,12 @@ function Add-BoltVariable {
         Write-Verbose "Set $Name = $Value"
     }
 
+    # Refuse to write settings that do not match the schema
+    $schemaErrors = @(Test-BoltSettingsJson -Json ($config | ConvertTo-Json -Depth 10))
+    if ($schemaErrors.Count -gt 0) {
+        throw "Cannot set '$Name': the resulting settings do not match the schema:`n  - $($schemaErrors -join "`n  - ")"
+    }
+
     # Save config
     $saved = Save-BoltConfigFile -Config $config -ScriptRoot $ScriptRoot
 
@@ -954,6 +1069,12 @@ function Remove-BoltVariable {
 
         $config.Remove($Name)
         Write-Verbose "Removed $Name"
+    }
+
+    # Refuse to write settings that do not match the schema
+    $schemaErrors = @(Test-BoltSettingsJson -Json ($config | ConvertTo-Json -Depth 10))
+    if ($schemaErrors.Count -gt 0) {
+        throw "Cannot remove '$Name': the resulting settings do not match the schema:`n  - $($schemaErrors -join "`n  - ")"
     }
 
     # Save config
@@ -1149,6 +1270,12 @@ function Show-BoltVariables {
 
     Write-Host "`nBolt Configuration Variables" -ForegroundColor Cyan
     Write-Host "Script usage: `$BoltConfig.VariableName`n" -ForegroundColor Cyan
+
+    # Warn (but still list) when the settings file does not match the schema
+    $settingsCheck = Test-BoltSettingsFile -ScriptRoot $ScriptRoot -TaskDirectory $TaskDirectory
+    if ($settingsCheck -and $settingsCheck.Errors.Count -gt 0) {
+        Write-Warning "$($settingsCheck.FileName) does not match the schema (bolt.settings.schema.json):`n  - $($settingsCheck.Errors -join "`n  - ")"
+    }
 
     # Get full config
     $config = Get-BoltConfig -ScriptRoot $ScriptRoot -TaskDirectory $TaskDirectory
@@ -1839,7 +1966,9 @@ function Show-ValidationReport {
     .SYNOPSIS
         Displays validation results in a formatted report
     .DESCRIPTION
-        Shows validation results for all task files in a table format with color-coding
+        Shows validation results for all task files in a table format with color-coding.
+        When a settings file exists, it is also checked against bolt.settings.schema.json
+        and any problem counts as a failure.
     #>
     [CmdletBinding()]
     param(
@@ -1847,13 +1976,37 @@ function Show-ValidationReport {
         [hashtable]$AllTasks,
         
         [Parameter(Mandatory)]
-        [string]$TaskDirectory
+        [string]$TaskDirectory,
+
+        [Parameter(Mandatory = $false)]
+        [string]$ScriptRoot
     )
 
     Write-Host ""
     Write-Host "Task Validation Report" -ForegroundColor Cyan
     Write-Host ("=" * 80) -ForegroundColor Gray
     Write-Host ""
+
+    # Check the settings file against the schema (skipped when there is no settings file)
+    $settingsFailed = $false
+    $settingsCheck = if ($ScriptRoot) { Test-BoltSettingsFile -ScriptRoot $ScriptRoot -TaskDirectory $TaskDirectory } else { $null }
+    if ($settingsCheck) {
+        $settingsFailed = $settingsCheck.Errors.Count -gt 0
+        Write-Host "Settings: " -NoNewline -ForegroundColor Gray
+        Write-Host $settingsCheck.FileName -NoNewline -ForegroundColor White
+        Write-Host " | " -NoNewline -ForegroundColor Gray
+        if ($settingsFailed) {
+            Write-Host "✗ FAIL" -ForegroundColor Red
+            foreach ($settingsError in $settingsCheck.Errors) {
+                Write-Host "  Issue: " -NoNewline -ForegroundColor Yellow
+                Write-Host $settingsError -ForegroundColor Gray
+            }
+        }
+        else {
+            Write-Host "✓ PASS" -ForegroundColor Green
+        }
+        Write-Host ""
+    }
 
     # Get all unique task files (excluding core tasks)
     $taskFiles = @{}
@@ -1867,6 +2020,9 @@ function Show-ValidationReport {
     if ($taskFiles.Count -eq 0) {
         Write-Host "No project tasks found in '$TaskDirectory' directory." -ForegroundColor Yellow
         Write-Host ""
+        if ($settingsFailed) {
+            return 1
+        }
         return
     }
 
@@ -1879,7 +2035,7 @@ function Show-ValidationReport {
     # Display results in table format
     $passCount = 0
     $warningCount = 0
-    $failCount = 0
+    $failCount = if ($settingsFailed) { 1 } else { 0 }
 
     foreach ($result in $validationResults | Sort-Object FileName) {
         # Status indicator with color
@@ -2338,7 +2494,7 @@ if ($PSCmdlet.ParameterSetName -eq 'RemoveVariable') {
 
 # Handle ValidateTasks parameter set
 if ($PSCmdlet.ParameterSetName -eq 'ValidateTasks') {
-    $exitCode = Show-ValidationReport -AllTasks $availableTasks -TaskDirectory $TaskDirectory
+    $exitCode = Show-ValidationReport -AllTasks $availableTasks -TaskDirectory $TaskDirectory -ScriptRoot $EffectiveScriptRoot
     exit $exitCode
 }
 

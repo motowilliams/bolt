@@ -20,6 +20,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/Namespaces.Tests.ps1`** - Namespace-aware dependency resolution and shared module auto-import tests
 
+- **`tests/SettingsSchema.Tests.ps1`** - Settings schema validation tests
+  - `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable` against `bolt.settings.schema.json`
+  - Covers wrong types, disallowed values, broken JSON, a missing schema file, and files left unchanged on refusal
+  - Tag: `Core`, `Schema`
+
 - **`tests/Variables.Tests.ps1`** - Variable system tests
   - Basic operations, CLI commands, config injection into tasks, and cache invalidation
   - Tag: `Variables`
