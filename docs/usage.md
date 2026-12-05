@@ -338,6 +338,18 @@ exit 0
 
 **Performance**: Configuration is cached per bolt.ps1 invocation and automatically invalidated when you add/remove variables, so multi-task executions are fast.
 
+**Schema validation**: `bolt.settings.schema.json` describes the settings Bolt knows about, for example `Environment` must be `dev`, `test`, `staging`, or `prod`, and `Colors` values must be PowerShell color names. Keys the schema does not list are always allowed. Bolt checks the settings file against the schema like this:
+
+| Command | When the settings do not match |
+|:--------|:-------------------------------|
+| `-ValidateTasks` | Reports a `Settings:` line, lists each problem, and exits with code 1 |
+| `-ListVariables` | Prints a warning naming each problem, then lists the variables as usual |
+| `-AddVariable` / `-RemoveVariable` | Refuses to write, leaves the file unchanged, and exits with code 1 |
+
+Because `-AddVariable` and `-RemoveVariable` check the file they would write, they also refuse while some other key is already invalid. Fix the named key first, or remove it with `-RemoveVariable`. Running a task does not validate the settings file. If `bolt.settings.schema.json` is not next to `bolt.ps1`, the schema check is skipped, and a settings file with broken JSON syntax is still reported.
+
+To get the same checks in your editor, keep the `"$schema": "./bolt.settings.schema.json"` line from `bolt.settings.example.json` in your settings file.
+
 ### Shared Modules
 
 Share code between tasks by placing PowerShell modules (`*.psm1`) in the same directory as your task files. Bolt imports every `*.psm1` in a task's directory, in name order, before running that task, so tasks don't need their own `Import-Module` calls.

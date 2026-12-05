@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
 - **Documentation site**: Docs are now published at https://motowilliams.github.io/bolt/ (GitHub Pages)
+- **Settings schema validation**: `bolt.settings.json` is now checked against `bolt.settings.schema.json`
+  - `-ValidateTasks` reports a `Settings:` line and fails (exit code 1) on a mismatch
+  - `-ListVariables` warns about a mismatch and still lists the variables
+  - `-AddVariable` and `-RemoveVariable` refuse to write settings that do not match, leaving the file unchanged
+  - Skipped when the schema file is not next to `bolt.ps1`; running a task does not validate settings
 
 ### Changed
 - **Config file name**: Bolt now prefers `bolt.settings.json` over `bolt.config.json`
