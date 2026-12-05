@@ -35,4 +35,4 @@ Do not run tasks concurrently in the orchestrator, including "safe" subsets of t
 - Reliability and debuggability take priority over orchestration-level speed.
 - Speed-sensitive work is parallelized inside a task while the orchestrator stays sequential.
 
-**Source:** `docs/architecture.md`, `PRD.md` section 4.2, `.github/copilot-instructions.md`.
+**Source:** `docs/architecture.md`, the former `PRD.md` section 4.2 (since removed), `.github/copilot-instructions.md`.

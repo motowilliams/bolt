@@ -38,4 +38,4 @@ Do not add pass-through parameters from `bolt.ps1` to tasks. If someone asks for
 - Configuration is typed and validated against a schema, and it is the same for every task.
 - A one-off value needs an environment variable or a settings edit.
 
-**Source:** `docs/architecture.md`, `PRD.md` section 4.3, `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.
+**Source:** `docs/architecture.md`, the former `PRD.md` section 4.3 (since removed), `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.
