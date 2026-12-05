@@ -35,7 +35,7 @@ Do not add pass-through parameters from `bolt.ps1` to tasks. If someone asks for
 
 ## Consequences
 
-- Configuration is typed and validated against a schema, and it is the same for every task.
+- Configuration is declarative and the same for every task. `bolt.settings.schema.json` gives editors IntelliSense and validation, but Bolt does not check the file against the schema at run time yet.
 - A one-off value needs an environment variable or a settings edit.
 
 **Source:** `docs/architecture.md`, the former `PRD.md` section 4.3 (since removed), `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.
