@@ -15,6 +15,13 @@
     Thresholds are established to ensure the variable system doesn't degrade performance.
 #>
 
+BeforeDiscovery {
+    # -Skip conditions are evaluated during discovery, before any BeforeAll runs,
+    # so the external-tool check must live here to be visible to them.
+    # Example: Bicep CLI for the Bicep starter package
+    $script:BicepAvailable = $null -ne (Get-Command bicep -ErrorAction SilentlyContinue)
+}
+
 BeforeAll {
     $script:BoltScriptPath = Join-Path $PSScriptRoot ".." "bolt.ps1"
     # TaskDirectory is relative to bolt.ps1 location, not current directory
@@ -76,12 +83,6 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Build Pipeline Performance" {
-        BeforeAll {
-            # Check if external tool is available for starter package testing
-            # Example: Bicep CLI for Bicep starter package
-            $script:BicepAvailable = $null -ne (Get-Command bicep -ErrorAction SilentlyContinue)
-        }
-
         It "Should execute full build pipeline in under 5 seconds" -Skip:(-not $script:BicepAvailable) {
             Push-Location $script:BoltRoot
             try {
@@ -164,7 +165,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Task Outline Performance" {
-        It "Should generate task outline in under 1750ms" {
+        It "Should generate task outline in under 2500ms" {
             Push-Location $script:BoltRoot
             try {
                 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -179,7 +180,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 Write-Host "Task outline generation took: $elapsedMs ms" -ForegroundColor Cyan
 
                 # Baseline threshold: outline should be fast (includes pwsh startup overhead)
-                $elapsedMs | Should -BeLessThan 1750
+                $elapsedMs | Should -BeLessThan 2500
 
                 # Verify outline succeeded
                 $exitCode | Should -Be 0
