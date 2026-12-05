@@ -31,10 +31,13 @@ fi
 
 # The PowerShell installer asks which release to install. Under `curl | sh`,
 # stdin is the pipe, so reconnect it to the terminal when there is one.
+# The single quotes are deliberate: PowerShell expands $env:BOLT_INSTALL_URL, not sh.
+# shellcheck disable=SC2016
 if [ -t 0 ]; then
     exec pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex'
 fi
 
+# shellcheck disable=SC2016
 if ( : < "$BOLT_TTY" ) 2>/dev/null; then
     exec pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex' < "$BOLT_TTY"
 fi
