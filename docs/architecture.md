@@ -501,7 +501,7 @@ $files | ForEach-Object -Parallel {
 **Rationale:**
 - When bolt runs multiple tasks (`format lint deploy`), it's unclear which task gets which arguments
 - Task arguments would conflict with bolt's own parameters (`-Task`, `-Only`, `-Outline`)
-- Task scripts can use `param()` blocks, but parameters only work when calling directly (bypassing dependency resolution): `.\Invoke-Deploy.ps1 -Environment prod`
+- Task scripts can use `param()` blocks, but named parameters only work when calling the script directly: `.\Invoke-Deploy.ps1 -Environment prod`. A direct run skips dependency resolution and receives no `$BoltConfig`, helper functions or shared modules, so it suits only self-contained tasks (see [Running a Task Script Directly](usage.md#running-a-task-script-directly))
 
 **What to Use Instead:**
 
