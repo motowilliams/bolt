@@ -21,13 +21,13 @@ Bolt does not pass named arguments from its command line to tasks. Project setti
 - With several tasks (`format lint deploy -Environment prod`), there is no way to tell which task receives which argument.
 - Task arguments would collide with Bolt's own parameters (`-Task`, `-Only`, `-Outline`, `-TaskDirectory`).
 - Separating Bolt's parameters from a task's would need complex argument parsing.
-- Calling a task script directly still accepts parameters, but it skips dependency resolution.
+- Calling a task script directly still accepts parameters, but it skips dependency resolution and receives no `$BoltConfig`, helper functions or shared modules.
 
 ## Alternatives
 
 - `bolt.settings.json`, injected as `$BoltConfig` (preferred).
 - Environment variables, for dynamic or runtime values.
-- Invoking the task script directly (for example `.\Invoke-Deploy.ps1 -Environment prod`), which skips dependency resolution.
+- Invoking the task script directly (for example `.\Invoke-Deploy.ps1 -Environment prod`), which skips dependency resolution and Bolt's injected context, so it only suits self-contained tasks.
 
 ## Do not reintroduce
 
@@ -35,7 +35,7 @@ Do not add pass-through parameters from `bolt.ps1` to tasks. If someone asks for
 
 ## Consequences
 
-- Configuration is typed and validated against a schema, and it is the same for every task.
+- Configuration is declarative and the same for every task. `bolt.settings.schema.json` gives editors IntelliSense and validation, but Bolt does not check the file against the schema at run time yet.
 - A one-off value needs an environment variable or a settings edit.
 
 **Source:** `docs/architecture.md`, the former `PRD.md` section 4.3 (since removed), `IMPLEMENTATION.md`, `.github/copilot-instructions.md`.

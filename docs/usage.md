@@ -387,10 +387,23 @@ param(
 # Arguments are passed as an array using @Arguments splatting, which only supports positional parameters
 ```
 
+Bolt does not reject these arguments. Extra arguments are bound to the task's parameters by position, so `-Name "Bolt"` sets `$Name` to the literal text `-Name` and drops `"Bolt"`. Do not pass named arguments through `bolt.ps1`.
+
 **Recommended patterns for dynamic behavior**:
 1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
 2. **Use environment variables** - For CI/CD or system-level settings: `$env:VARIABLE_NAME`
 3. **Use configuration files** - Load from JSON/YAML/XML in your task as needed
+
+### Running a Task Script Directly
+
+You can run a task file yourself, for example `.\.build\Invoke-Deploy.ps1 -Environment prod`, and named parameters work because PowerShell binds them. It is not the same as `bolt.ps1 deploy`, though. A direct run:
+
+- skips dependency resolution, so tasks listed in `# DEPENDS:` do not run first,
+- does **not** receive `$BoltConfig`,
+- does **not** receive Bolt's helper functions such as `Get-ProjectRoot`, and
+- does **not** import shared `*.psm1` modules from the task's directory.
+
+Only a self-contained task, one that uses its own `param()` block and plain commands, behaves the same either way. A task that reads `$BoltConfig`, calls a Bolt helper, or relies on a shared module fails with a "not recognized" error when run directly, or silently reads `$null` for `$BoltConfig` values. Run such tasks through `bolt.ps1`, and pass values with `bolt.settings.json` or environment variables.
 
 ## 📊 Task Visualization with `-Outline`
 
