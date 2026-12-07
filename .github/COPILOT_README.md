@@ -28,7 +28,7 @@ The repository includes a comprehensive [copilot-instructions.md](copilot-instru
 ### Supporting Files
 
 - **Custom Agents**: [agents/security-review.agent.md](agents/security-review.agent.md)
-- **Git Workflow**: [instructions/feature-branches.instructions.md](instructions/feature-branches.instructions.md)
+- **Git Workflow**: [../.claude/skills/git-worktree/SKILL.md](../.claude/skills/git-worktree/SKILL.md)
 - **Documentation Prompts**: [prompts/](prompts/) directory
 - **Workflow Docs**: [workflows/ci.md](workflows/ci.md), [workflows/release.md](workflows/release.md)
 

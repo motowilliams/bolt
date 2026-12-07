@@ -98,7 +98,7 @@ All referenced files exist and are properly structured:
 
 - ✅ `.github/NO-HALLUCINATIONS-POLICY.md` - Standalone policy
 - ✅ `.github/agents/security-review.agent.md` - Custom agent definition
-- ✅ `.github/instructions/feature-branches.instructions.md` - Git workflow
+- ✅ `.claude/skills/git-worktree/SKILL.md` - Git workflow (moved from `.github/instructions/`)
 - ✅ `.github/prompts/*.prompt.md` - Documentation prompts (4 files)
 - ✅ `.github/workflows/ci.md` - CI workflow docs
 - ✅ `.github/workflows/release.md` - Release workflow docs
