@@ -5,8 +5,9 @@
 #
 # Bolt is a PowerShell tool, so this script only checks that PowerShell 7 (pwsh)
 # is installed and then runs the PowerShell installer (install.ps1) through it.
-# The installer takes the latest stable release and asks nothing, so it needs no
-# terminal and works in CI and containers.
+# The installer puts bolt.ps1 from the latest stable release in the current
+# directory and offers to create a .build directory with a sample task. It treats
+# having no terminal to ask on as "no", so it works in CI and containers.
 #
 # Environment variables:
 #   BOLT_INSTALL_URL  Where the PowerShell installer is fetched from. Defaults

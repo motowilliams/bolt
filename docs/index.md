@@ -30,7 +30,7 @@ Bolt is a self-contained PowerShell build system inspired by PSake, Make, and Ra
 ## Quick start
 
 ```powershell
-# Install the latest release into .\Bolt
+# Put bolt.ps1 in this directory; it offers to create .build with a sample task
 irm https://bolt.motowilliams.com | iex
 
 # Run your first build

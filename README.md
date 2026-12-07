@@ -28,7 +28,7 @@ A self-contained, **cross-platform** PowerShell build system with automatic task
 ### Try it in 30 Seconds
 
 ```powershell
-# Install the latest release into .\Bolt (PowerShell 7+)
+# Put bolt.ps1 in this directory (PowerShell 7+); it offers to create .build with a sample task
 irm https://bolt.motowilliams.com | iex
 
 # Run your first build
