@@ -553,7 +553,7 @@ When declaring dependencies in namespace subdirectories:
 ### Tab Completion
 
 Tasks auto-complete in PowerShell:
-- Restart shell after adding new tasks
+- New tasks complete without a restart: the completer re-reads the task directory on every Tab, once `.\bolt.ps1` has run in the session
 - Works in both script mode and module mode
 - Namespace-aware (shows `bicep-format`, `golang-lint`, etc.)
 
