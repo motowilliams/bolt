@@ -54,6 +54,7 @@ jobs:
           # The action's default (3.90.0) does not read wrangler.jsonc and fails with
           # "Missing entry-point". Pin a current release instead.
           wranglerVersion: '4.171.0'
+          workingDirectory: worker
 
   verify:
     name: Verify live site
@@ -73,4 +74,3 @@ jobs:
       - name: Run integration tests against the deployed site
         working-directory: worker
         run: npm run test:integration
-          workingDirectory: worker
