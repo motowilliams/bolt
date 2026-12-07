@@ -94,7 +94,7 @@ Ensures the CHANGELOG.md has an entry for the version being released. This preve
 ### 4. Module Package Building
 
 ```powershell
-pwsh -File infra/New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath $releaseDir
+pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath $releaseDir
 ```
 
 Uses the existing module installation script to create the module structure:
@@ -262,7 +262,7 @@ Test the release build process locally before creating a release:
 ### 1. Test Module Building
 
 ```powershell
-pwsh -File infra/New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath "./test-release"
+pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath "./test-release"
 ```
 
 Verifies module structure creation works correctly.
@@ -481,7 +481,7 @@ To include additional files in releases:
 
 If module structure changes significantly:
 
-1. Update `infra/New-BoltModule.ps1` (module builder)
+1. Update `New-BoltModule.ps1` (module builder)
 2. Update `infra/generate-manifest.ps1` (manifest generator)
 3. Test changes locally with test release
 4. Update workflow if needed

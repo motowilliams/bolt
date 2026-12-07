@@ -108,6 +108,25 @@ function Install-BoltModule {
         Write-Host "Using default module path: $userModulePath" -ForegroundColor Gray
     }
 
+    # Find bolt.ps1 before touching an existing install, so a failed lookup cannot
+    # leave a working module deleted. It sits next to this script in a release folder
+    # and in a clone; the parent folder is also checked for a script kept in a subfolder.
+    $boltScriptPath = $null
+    $boltSearchPaths = @(
+        (Join-Path -Path $PSScriptRoot -ChildPath "bolt.ps1"),
+        (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath "bolt.ps1")
+    )
+    foreach ($candidate in $boltSearchPaths) {
+        if (Test-Path -Path $candidate -PathType Leaf) {
+            $boltScriptPath = $candidate
+            break
+        }
+    }
+    if (-not $boltScriptPath) {
+        Write-Error "Could not find bolt.ps1. Looked in: $($boltSearchPaths -join ', ')"
+        return $false
+    }
+
     # Create module directory (overwrites if exists for idempotency)
     if (Test-Path $userModulePath) {
         Write-Host "Module directory exists, updating..." -ForegroundColor Yellow
@@ -118,12 +137,6 @@ function Install-BoltModule {
     Write-Host "Created module directory: $userModulePath" -ForegroundColor Gray
 
     # Copy bolt.ps1 to the module directory (so it can be invoked as a script)
-    $boltScriptPath = Join-Path -Path $PSScriptRoot -ChildPath "bolt.ps1"
-    if (-not (Test-Path -Path $boltScriptPath)) {
-        Write-Error "Could not find bolt.ps1 at: $boltScriptPath"
-        return $false
-    }
-
     $boltModulePath = Join-Path -Path $userModulePath -ChildPath "bolt.ps1"
     Copy-Item -Path $boltScriptPath -Destination $boltModulePath -Force
     Write-Host "Copied bolt script to module" -ForegroundColor Gray
@@ -420,15 +433,27 @@ function Invoke-UninstallBoltModule {
     if ($IsWindows -or $PSVersionTable.PSVersion.Major -lt 6 -or (-not $IsLinux -and -not $IsMacOS)) {
         # Windows: Check Documents\PowerShell\Modules
         $userModulePath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "PowerShell" "Modules" $moduleName
-        if (Test-Path $userModulePath) {
-            $installLocations += $userModulePath
+        try {
+            if (Test-Path $userModulePath -ErrorAction Stop) {
+                $installLocations += $userModulePath
+            }
+        }
+        catch {
+            # Ignore permission errors when checking for module existence
+            Write-Verbose "Unable to check path $userModulePath : $($_.Exception.Message)"
         }
     }
     else {
         # Linux/macOS: Check .local/share/powershell/Modules
         $userModulePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "powershell" "Modules" $moduleName
-        if (Test-Path $userModulePath) {
-            $installLocations += $userModulePath
+        try {
+            if (Test-Path $userModulePath -ErrorAction Stop) {
+                $installLocations += $userModulePath
+            }
+        }
+        catch {
+            # Ignore permission errors when checking for module existence
+            Write-Verbose "Unable to check path $userModulePath : $($_.Exception.Message)"
         }
     }
 
@@ -436,8 +461,14 @@ function Invoke-UninstallBoltModule {
     $modulePaths = $env:PSModulePath -split [System.IO.Path]::PathSeparator
     foreach ($modulePath in $modulePaths) {
         $boltModulePath = Join-Path $modulePath $moduleName
-        if ((Test-Path $boltModulePath) -and $boltModulePath -notin $installLocations) {
-            $installLocations += $boltModulePath
+        try {
+            if ((Test-Path $boltModulePath -ErrorAction Stop) -and $boltModulePath -notin $installLocations) {
+                $installLocations += $boltModulePath
+            }
+        }
+        catch {
+            # Ignore permission errors when checking for module existence
+            Write-Verbose "Unable to check path $boltModulePath : $($_.Exception.Message)"
         }
     }
 

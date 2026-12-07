@@ -11,7 +11,7 @@
 BeforeAll {
     # Get project root
     $moduleRoot = Resolve-Path -Path (Split-Path -Path $PSScriptRoot -Parent)
-    $script:NewBoltModulePath = Join-Path -Path $moduleRoot -ChildPath 'infra' | Join-Path -ChildPath 'New-BoltModule.ps1'
+    $script:NewBoltModulePath = Join-Path -Path $moduleRoot -ChildPath 'New-BoltModule.ps1'
     $script:BoltScriptPath = Join-Path -Path $moduleRoot -ChildPath 'bolt.ps1'
 
     # Helper function to get a temp module path
@@ -259,5 +259,155 @@ Describe 'Help and Documentation' -Tag 'Core' {
     It 'Should have examples in comments' {
         $scriptContent = Get-Content -Path $script:NewBoltModulePath -Raw
         $scriptContent | Should -Match '\.EXAMPLE'
+    }
+}
+
+# There is one module builder. It is run by users from an extracted release folder and from a
+# git clone (both have bolt.ps1 next to it), and by CI and the release build from the repo root.
+# These tests copy it into each layout and run it there.
+Describe 'Single implementation and layouts' -Tag 'Core' {
+    BeforeAll {
+        $script:RepoRoot = Resolve-Path -Path (Split-Path -Path $PSScriptRoot -Parent)
+
+        function New-Layout {
+            # Returns a temp directory with a Layout folder tree. Files maps relative path -> source file or text.
+            param([hashtable] $Files)
+            $root = Get-TempModulePath
+            foreach ($rel in $Files.Keys) {
+                $dest = Join-Path -Path $root -ChildPath $rel
+                New-Item -ItemType Directory -Path (Split-Path -Path $dest -Parent) -Force | Out-Null
+                $source = $Files[$rel]
+                if (Test-Path -Path $source -PathType Leaf -ErrorAction SilentlyContinue) {
+                    Copy-Item -Path $source -Destination $dest
+                } else {
+                    Set-Content -Path $dest -Value $source
+                }
+            }
+            $root
+        }
+
+        function Invoke-Builder {
+            param([string] $Script, [string] $OutputPath)
+            $output = & pwsh -NoProfile -File $Script -Install -NoImport -ModuleOutputPath $OutputPath 2>&1 | Out-String
+            [PSCustomObject]@{ ExitCode = $LASTEXITCODE; Output = $output }
+        }
+    }
+
+    It 'has exactly one New-BoltModule.ps1 in the repository' {
+        if (-not (Get-Command -Name git -ErrorAction SilentlyContinue)) {
+            Set-ItResult -Skipped -Because 'git is not available'
+            return
+        }
+        $found = @(& git -C $script:RepoRoot ls-files -- '*New-BoltModule.ps1')
+
+        $found | Should -Be @('New-BoltModule.ps1')
+    }
+
+    It 'installs from a release-style folder, with bolt.ps1 next to the script' {
+        $layout = New-Layout -Files @{
+            'release/New-BoltModule.ps1' = $script:NewBoltModulePath
+            'release/bolt.ps1'           = $script:BoltScriptPath
+        }
+        $out = Get-TempModulePath
+        try {
+            $result = Invoke-Builder -Script (Join-Path -Path $layout -ChildPath 'release/New-BoltModule.ps1') -OutputPath $out
+
+            $result.ExitCode | Should -Be 0
+            Join-Path -Path $out -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $out -ChildPath 'Bolt' | Join-Path -ChildPath 'Bolt.psm1' | Should -Exist
+        }
+        finally {
+            Remove-TempModulePath -Path $layout
+            Remove-TempModulePath -Path $out
+        }
+    }
+
+    It 'installs when run from a subfolder, with bolt.ps1 in the parent folder' {
+        $layout = New-Layout -Files @{
+            'tools/New-BoltModule.ps1' = $script:NewBoltModulePath
+            'bolt.ps1'                 = $script:BoltScriptPath
+        }
+        $out = Get-TempModulePath
+        try {
+            $result = Invoke-Builder -Script (Join-Path -Path $layout -ChildPath 'tools/New-BoltModule.ps1') -OutputPath $out
+
+            $result.ExitCode | Should -Be 0
+            Join-Path -Path $out -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1' | Should -Exist
+        }
+        finally {
+            Remove-TempModulePath -Path $layout
+            Remove-TempModulePath -Path $out
+        }
+    }
+
+    It 'prefers the bolt.ps1 next to the script over one in the parent folder' {
+        $layout = New-Layout -Files @{
+            'sub/New-BoltModule.ps1' = $script:NewBoltModulePath
+            'sub/bolt.ps1'           = '# NEXT-TO-SCRIPT'
+            'bolt.ps1'               = '# IN-PARENT'
+        }
+        $out = Get-TempModulePath
+        try {
+            Invoke-Builder -Script (Join-Path -Path $layout -ChildPath 'sub/New-BoltModule.ps1') -OutputPath $out | Out-Null
+
+            Get-Content -Path (Join-Path -Path $out -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1') -Raw | Should -Match 'NEXT-TO-SCRIPT'
+        }
+        finally {
+            Remove-TempModulePath -Path $layout
+            Remove-TempModulePath -Path $out
+        }
+    }
+
+    It 'fails with a clear message when there is no bolt.ps1 anywhere' {
+        $layout = New-Layout -Files @{ 'only/New-BoltModule.ps1' = $script:NewBoltModulePath }
+        $out = Get-TempModulePath
+        try {
+            $result = Invoke-Builder -Script (Join-Path -Path $layout -ChildPath 'only/New-BoltModule.ps1') -OutputPath $out
+
+            $result.ExitCode | Should -Not -Be 0
+            $result.Output | Should -Match 'Could not find bolt\.ps1'
+        }
+        finally {
+            Remove-TempModulePath -Path $layout
+            Remove-TempModulePath -Path $out
+        }
+    }
+
+    It 'leaves an existing install untouched when bolt.ps1 cannot be found' {
+        $layout = New-Layout -Files @{ 'only/New-BoltModule.ps1' = $script:NewBoltModulePath }
+        $out = Get-TempModulePath
+        try {
+            $existing = Join-Path -Path $out -ChildPath 'Bolt'
+            New-Item -ItemType Directory -Path $existing -Force | Out-Null
+            Set-Content -Path (Join-Path -Path $existing -ChildPath 'keep.txt') -Value 'working install'
+
+            Invoke-Builder -Script (Join-Path -Path $layout -ChildPath 'only/New-BoltModule.ps1') -OutputPath $out | Out-Null
+
+            Join-Path -Path $existing -ChildPath 'keep.txt' | Should -Exist
+        }
+        finally {
+            Remove-TempModulePath -Path $layout
+            Remove-TempModulePath -Path $out
+        }
+    }
+
+    It 'ignores permission errors when probing module paths' {
+        # The three Test-Path probes of module locations must not stop the script
+        $content = Get-Content -Path $script:NewBoltModulePath -Raw
+
+        ([regex]::Matches($content, 'Test-Path[^\r\n]*-ErrorAction Stop')).Count | Should -BeGreaterOrEqual 3
+        $content | Should -Match 'Unable to check path'
+    }
+
+    It 'is what CI and the release build run, not a second copy' {
+        $files = @(
+            '.scripts/release/Build-ModulePackage.ps1',
+            '.github/workflows/ci.yml',
+            '.github/workflows/ci.md',
+            '.github/workflows/release.md'
+        )
+        foreach ($f in $files) {
+            Get-Content -Path (Join-Path -Path $script:RepoRoot -ChildPath $f) -Raw | Should -Not -Match 'infra/New-BoltModule\.ps1' -Because $f
+        }
     }
 }

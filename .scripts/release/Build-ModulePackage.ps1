@@ -28,7 +28,7 @@ Write-Host "Created module directory: $moduleDir" -ForegroundColor Gray
 
 # Install module using New-BoltModule.ps1 (to generate module structure)
 Write-Host "Installing module to release directory..." -ForegroundColor Gray
-& pwsh -File infra/New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath $releaseDir
+& pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath $releaseDir
 
 # Verify module was created
 if (-not (Test-Path -Path $moduleDir)) {
