@@ -118,6 +118,20 @@ Describe 'Module Installation' -Tag 'Core' {
         }
     }
 
+    # bolt.ps1 only validates settings when the schema is next to it
+    It 'Should put the settings schema next to bolt.ps1 in the module' {
+        $tempPath = Get-TempModulePath
+        try {
+            & $script:NewBoltModulePath -Install -ModuleOutputPath $tempPath -NoImport 2>&1 | Out-Null
+
+            $schemaPath = Join-Path -Path $tempPath -ChildPath "Bolt" | Join-Path -ChildPath "bolt.settings.schema.json"
+            $schemaPath | Should -Exist
+        }
+        finally {
+            Remove-TempModulePath -Path $tempPath
+        }
+    }
+
     It 'Should create Bolt.psm1 module manifest' {
         $tempPath = Get-TempModulePath
         try {
