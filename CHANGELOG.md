@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-06
+
 ### Added
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
 - **`install.ps1`**: puts `bolt.ps1` from the latest stable release in the current directory and, if there is no `.build` directory, offers to create one with a sample `build` task. Declining, or having no terminal to ask on, skips that, so it works from CI and `curl | sh`. Runs `bolt.ps1` once so tab completion is active in the current session. Verifies the SHA256 checksum and stops on any failure. `Download.ps1` remains for picking an older release
@@ -940,7 +942,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/motowilliams/bolt/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/motowilliams/bolt/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/motowilliams/bolt/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/motowilliams/bolt/compare/v0.11.0...v0.12.0
