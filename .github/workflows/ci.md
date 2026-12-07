@@ -153,7 +153,7 @@ Get-ChildItem -Path packages/.build-bicep/tests/iac -Filter "*.json" -Recurse
 
 #### Test Module Creation
 ```powershell
-pwsh -File infra/New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath ".\test-module"
+pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath ".\test-module"
 ```
 Creates a test module for manifest generation validation.
 
