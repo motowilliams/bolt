@@ -54,6 +54,15 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Basic operations, CLI commands, config injection into tasks, and cache invalidation
   - Tag: `Variables`
 
+- **`tests/ReleasePackages.Tests.ps1`** - release package script tests
+  - `.scripts/release/Build-PackageArchives.ps1` and the Bicep starter's `Create-Release.ps1`: parameters, archive and checksum creation, the `bolt-starter-{name}-{version}.zip` naming convention, and a missing `packages` directory
+  - Tag: `Release`, `Bicep-Tasks`
+
+- **`tests/Performance.Tests.ps1`** - performance baselines
+  - Task discovery, single task execution, the build pipeline, dependency resolution, multiple tasks and `-Outline`, each against a time threshold
+  - Run on their own with `Invoke-Pester -Tag Perf`
+  - Tag: `Perf`
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
