@@ -623,7 +623,7 @@ Write-Host "Deploying..." -ForegroundColor Cyan
 exit 0  # Explicit exit code required
 ```
 
-**Task discovery is automatic** - no registration needed, restart shell for tab completion update.
+**Task discovery is automatic** - no registration needed. Tab completion re-reads the task directory on every Tab, so new tasks complete without a restart.
 
 ## Project-Specific Conventions
 
@@ -1186,9 +1186,8 @@ This ensures new contributors have accurate information about the CI process.
    - Uses `using namespace` syntax
    - Ternary operator `? :` in some expressions
    
-2. **Tab completion requires shell restart** - after adding new tasks to `.build/`, restart PowerShell for completions to update
-   - Task discovery happens at registration time
-   - `Register-ArgumentCompleter` caches task list
+2. **Tab completion needs `.\bolt.ps1` to have run once** - it registers the completer for the session. After that, new tasks in `.build/` complete without a restart
+   - The completer re-discovers tasks on every Tab; it caches nothing
    
 3. **Variable naming in tasks** - avoid using `$Task` variable name in task scripts
    - Collides with bolt.ps1's `-Task` parameter in some contexts
@@ -1209,11 +1208,9 @@ This ensures new contributors have accurate information about the CI process.
    # DEPENDS: dependency1, dependency2
    ```
 
-2. **Restart PowerShell** - Tab completion caches task list at shell startup
+2. **Run `.\bolt.ps1` once in this session** - it registers the completer. New tasks then complete without a restart
    ```powershell
-   # After adding tasks to .build/, restart PowerShell session
-   exit
-   # Then reopen PowerShell
+   .\bolt.ps1 -ListTasks
    ```
 
 3. **Check file naming** - Must follow `Invoke-*.ps1` pattern

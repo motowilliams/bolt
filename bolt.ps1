@@ -2449,7 +2449,7 @@ exit 0
     Write-Host "  1. Edit $fileName to implement your task logic" -ForegroundColor Gray
     Write-Host "  2. Update the DESCRIPTION and DEPENDS metadata as needed" -ForegroundColor Gray
     Write-Host "  3. Run '.\bolt.ps1 $fullTaskName' to execute your task" -ForegroundColor Gray
-    Write-Host "  4. Restart PowerShell to enable tab completion for the new task" -ForegroundColor Gray
+    Write-Host "  4. Run '.\bolt.ps1' once in this session to enable tab completion for the new task" -ForegroundColor Gray
 
     exit 0
 }

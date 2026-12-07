@@ -327,7 +327,7 @@ Write-Host "Deploying..." -ForegroundColor Cyan
 exit 0  # Explicit exit code required
 ```
 
-**Task discovery is automatic** - no registration needed! Restart shell for tab completion.
+**Task discovery is automatic** - no registration needed! Tab completion finds new tasks as soon as .\bolt.ps1 has run once in the session; no restart needed.
 
 **Share code between tasks**: place `*.psm1` modules (e.g. `.build/Common.psm1`) in the same directory as your tasks. Bolt imports them automatically before each task runs.
 
