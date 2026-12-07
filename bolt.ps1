@@ -29,6 +29,9 @@ using namespace System.Management.Automation
     Validate all task files in the task directory. Checks for required metadata
     (TASK, DESCRIPTION, DEPENDS) and proper exit codes. Displays a detailed
     report showing the status of each task file.
+.PARAMETER ShowVersion
+    Print the Bolt version and exit. A release reports its release version; a
+    checkout reports 0.0.0-dev.
 .PARAMETER Arguments
     Additional arguments to pass to the task scripts.
 .EXAMPLE
@@ -162,10 +165,24 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'ValidateTasks')]
     [switch]$ValidateTasks,
 
+    # ShowVersion parameter set. Not named -Version: unknown parameters are forwarded to
+    # tasks through -Arguments, and a task's own -Version argument must keep working.
+    [Parameter(Mandatory = $true, ParameterSetName = 'ShowVersion')]
+    [switch]$ShowVersion,
+
     # TaskExecution parameter set - additional arguments
     [Parameter(ParameterSetName = 'TaskExecution', ValueFromRemainingArguments)]
     [string[]]$Arguments
 )
+
+# The release build replaces this line with the version of the release (see
+# .scripts/release/Set-ScriptVersion.ps1). A checkout reports the dev version.
+$script:BoltVersion = '0.0.0-dev'
+
+if ($PSCmdlet.ParameterSetName -eq 'ShowVersion') {
+    Write-Output "Bolt $script:BoltVersion"
+    exit 0
+}
 
 # SECURITY: Execution policy awareness (P2 - Action Item #7)
 $executionPolicy = Get-ExecutionPolicy

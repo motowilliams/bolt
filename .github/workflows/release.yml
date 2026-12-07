@@ -59,6 +59,12 @@ jobs:
         run: |
           & .scripts/release/Copy-AdditionalModuleFiles.ps1
 
+      - name: Stamp version into bolt.ps1
+        shell: pwsh
+        run: |
+          & .scripts/release/Set-ScriptVersion.ps1 `
+            -Version "${{ steps.version.outputs.VERSION }}"
+
       - name: Create release archive
         shell: pwsh
         run: |

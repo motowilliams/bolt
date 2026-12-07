@@ -62,6 +62,11 @@ Bolt uses PowerShell parameter sets to provide a clean, validated interface with
    .\bolt.ps1 -ValidateTasks -TaskDirectory "custom"  # Validate custom directory
    ```
 
+9. **ShowVersion** - For checking which Bolt is installed:
+   ```powershell
+   .\bolt.ps1 -ShowVersion                     # prints "Bolt <version>"; a checkout prints "Bolt 0.0.0-dev"
+   ```
+
 **For module installation and uninstallation, use the separate `New-BoltModule.ps1` script:**
 
 ```powershell
