@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Release zips up to 0.15.0 still contain the script; `Download-Starter.ps1` is unchanged
   - See [ADR 0008](docs/adr/0008-one-scripted-installer.md)
 
+### Fixed
+- **Settings schema in installs**: `install.ps1` and `New-BoltModule.ps1 -Install` now put `bolt.settings.schema.json` next to `bolt.ps1`. Without it, settings validation was skipped silently (#157)
+
 ## [0.15.0] - 2026-12-06
 
 ### Added
@@ -66,7 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Maintains full backward compatibility with existing configurations
 
 ### Fixed
-- **Settings schema in installs**: `install.ps1` and `New-BoltModule.ps1 -Install` now put `bolt.settings.schema.json` next to `bolt.ps1`. Without it, settings validation was skipped silently (#157)
 - **`install.ps1` under `iwr | iex`**: the installer uses ASCII only, because `iwr ... | iex` printed its check marks as `???`
 - **Tab completion message**: `-NewTask` no longer tells you to restart PowerShell. The completer re-reads the task directory on every Tab, so running `.\bolt.ps1` once in the session is enough
 
