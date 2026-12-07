@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.13.1] - 2026-02-04
 
 ### Fixed
+- **`install.ps1` under `iwr | iex`**: the installer uses ASCII only, because `iwr ... | iex` printed its check marks as `???`
 - **Tab completion message**: `-NewTask` no longer tells you to restart PowerShell. The completer re-reads the task directory on every Tab, so running `.\bolt.ps1` once in the session is enough
 - **Download Scripts**: Improved release filtering and sorting logic in `Download.ps1` and `Download-Starter.ps1`
   - Enhanced semantic version sorting with proper handling of major.minor.patch versioning

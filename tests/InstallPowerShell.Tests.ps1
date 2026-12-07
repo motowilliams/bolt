@@ -244,6 +244,15 @@ Describe "install.ps1" -Tag "Core", "Installer" {
     }
 
     Context "Remote execution" {
+        # `iwr ... | iex` hands iex the response object, and iex converts it with ToString(),
+        # which turns every non-ASCII character into '?'. `irm` and `curl` are not affected.
+        It "is ASCII only, so it prints the same through iwr | iex" {
+            $bytes = [System.IO.File]::ReadAllBytes($script:InstallScript)
+            $bad = @($bytes | Where-Object { $_ -gt 127 }).Count
+
+            $bad | Should -Be 0 -Because 'non-ASCII characters print as ? under iwr | iex'
+        }
+
         # `irm ... | iex` runs the text in the caller's session, so the script must not
         # call `exit` (it would close the user's terminal) or declare parameters.
         It "contains no exit statement and no param block" {
