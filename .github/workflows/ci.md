@@ -203,6 +203,11 @@ Tests use tags for targeted execution:
 | `tests/security/*.Tests.ps1` | Security validation | None |
 | `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
 | `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH) | POSIX `sh` (skipped when absent) |
+| `tests/Namespaces.Tests.ps1` | Multi-namespace task discovery and shared module auto-import | None |
+| `tests/SettingsSchema.Tests.ps1` | `bolt.settings.json` checked against the schema | None |
+| `tests/Variables.Tests.ps1` | Variable system: CLI commands, config injection, cache invalidation | Some tests carry the `Bicep-Tasks` tag |
+| `tests/ReleasePackages.Tests.ps1` | Release package scripts (`Build-PackageArchives.ps1`, `Create-Release.ps1`) | Some tests carry the `Bicep-Tasks` tag |
+| `tests/Performance.Tests.ps1` | Performance baselines (`Perf` tag); runs in the full suite | Bicep CLI for the build-pipeline test (skipped without it) |
 | `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |
 | `tests/New-BoltModule.Tests.ps1` | Module builder: install layouts, uninstall | None |
 | `packages/.build-bicep/tests/Tasks.Tests.ps1` | Bicep task validation | Bicep CLI |
