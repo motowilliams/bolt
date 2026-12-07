@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 
-const PS1 = 'https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1';
+const PS1 = 'https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1';
 const SH = 'https://raw.githubusercontent.com/motowilliams/bolt/main/install.sh';
 
 let calls;
@@ -37,7 +37,7 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-test('PowerShell clients get Download.ps1', async () => {
+test('PowerShell clients get install.ps1', async () => {
   for (const ua of ['PowerShell/7.4.1', 'Mozilla/5.0 (Windows NT 10.0) WindowsPowerShell/5.1.19041', 'pwsh/7.5']) {
     const res = await get('/', ua);
     assert.equal(res.status, 200, ua);

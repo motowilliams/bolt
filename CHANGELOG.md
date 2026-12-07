@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
-- **`install.sh`**: shell installer for curl/wget users. It checks that PowerShell 7 (`pwsh`) is installed, then runs the PowerShell installer through it. Not yet served from the short URL
+- **`install.ps1`**: installs the latest stable release into `.\Bolt` without asking anything, so it works from CI and `curl | sh`. Verifies the SHA256 checksum and stops on any failure. `Download.ps1` remains for picking an older release
+- **`install.sh`**: shell installer for curl/wget users. It checks that PowerShell 7 (`pwsh`) is installed, then runs `install.ps1` through it
+- **Short install URL**: `irm https://bolt.motowilliams.com | iex` (PowerShell) or `curl -fsSL https://bolt.motowilliams.com | sh` (Linux/macOS). A Cloudflare Worker (`worker/`) serves `install.ps1` or `install.sh` by User-Agent; browsers get the docs
 - **Documentation site**: Docs are now published at https://bolt.motowilliams.com/ (GitHub Pages, custom domain)
 - **Settings schema validation**: `bolt.settings.json` is now checked against `bolt.settings.schema.json`
   - `-ValidateTasks` reports a `Settings:` line and fails (exit code 1) on a mismatch

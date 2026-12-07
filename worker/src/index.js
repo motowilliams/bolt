@@ -1,7 +1,7 @@
 // Serves the right Bolt installer from one root URL, based on the caller's
 // User-Agent. Everything else passes through to the origin (GitHub Pages).
 //
-//   /  + PowerShell / pwsh   -> Download.ps1
+//   /  + PowerShell / pwsh   -> install.ps1
 //   /  + curl / wget         -> install.sh
 //   anything else            -> origin (the docs site)
 //
@@ -9,7 +9,7 @@
 // User-agent matching is a convenience, not a security control.
 
 const UPSTREAM = {
-  powershell: 'https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1',
+  powershell: 'https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1',
   shell: 'https://raw.githubusercontent.com/motowilliams/bolt/main/install.sh',
 };
 

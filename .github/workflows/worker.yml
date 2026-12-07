@@ -1,7 +1,7 @@
 name: Worker
 
 # Tests the installer-routing Worker on every change to it, and deploys it
-# when a change lands on main. Installer script edits (Download.ps1, install.sh)
+# when a change lands on main. Installer script edits (install.ps1, install.sh)
 # need no deploy: the Worker fetches them live from main.
 
 on:

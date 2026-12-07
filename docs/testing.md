@@ -22,9 +22,14 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/InstallScript.Tests.ps1`** - `install.sh` tests
   - Runs the script with a fake `pwsh` on PATH
-  - Covers PowerShell missing, the download URL, reconnecting stdin to the terminal, and exit codes
+  - Covers PowerShell missing, the download URL, running without a terminal, and exit codes
   - Skipped when no POSIX `sh` is available
   - Tag: `Core`, `InstallScript`
+
+- **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
+  - Mocks GitHub's release lookup and downloads, and uses a real zip with a real checksum
+  - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
+  - Tag: `Core`, `Installer`
 
 - **`tests/SettingsSchema.Tests.ps1`** - Settings schema validation tests
   - `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable` against `bolt.settings.schema.json`
