@@ -26,6 +26,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Skipped when no POSIX `sh` is available
   - Tag: `Core`, `InstallScript`
 
+- **`tests/Version.Tests.ps1`** - script version tests
+  - `bolt.ps1 -ShowVersion`, and `.scripts/release/Set-ScriptVersion.ps1`: stamps the version, refuses anything that is not a plain semantic version, fails without a placeholder, leaves the file unchanged on failure, and that `release.yml` runs it between the module build and the archive
+  - Tag: `Core`, `Release`, `Version`
+
 - **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
   - Mocks GitHub's release lookup and downloads, and uses a real zip with a real checksum
   - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)

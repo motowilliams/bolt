@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Script version**: `.\bolt.ps1 -ShowVersion` prints the installed Bolt version. The release workflow stamps the tag's version into `bolt.ps1` (`.scripts/release/Set-ScriptVersion.ps1`); a checkout reports `0.0.0-dev`. The flag is not named `-Version`, so a task's own `-Version` argument keeps working. Releases before this one have no version
+
 ## [0.14.0] - 2026-12-06
 
 ### Added
