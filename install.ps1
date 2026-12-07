@@ -15,6 +15,8 @@
 #   - never calls `exit`, which would close the caller's terminal
 #   - declares no param block and no [CmdletBinding()]
 #   - does not change $ErrorActionPreference, which would leak into the session
+#   - uses ASCII only: `iwr ... | iex` converts the response with ToString(), which
+#     turns every other character into '?'
 # Failures use `throw`, which stops the script and, under `pwsh -Command`, makes
 # the process exit non-zero. Write-Error would not stop it, so a failed checksum
 # would still go on to extract the archive.
@@ -96,7 +98,7 @@ try {
         throw "SHA256 checksum validation failed!`nExpected: $expectedHash`nActual:   $actualHash"
     }
 
-    Write-Banner -Color Green "✓ SHA256 checksum validated"
+    Write-Banner -Color Green "OK SHA256 checksum validated"
 
     # Unpack in the temp directory and take only bolt.ps1: it runs on its own
     Write-Host "`nExtracting bolt.ps1..." -ForegroundColor Cyan
@@ -113,7 +115,7 @@ try {
     }
     Copy-Item -Path $boltSource.FullName -Destination $boltPath -ErrorAction Stop
 
-    Write-Banner -Color Green "✓ Installed bolt.ps1 ($($release.name)) to: $boltPath"
+    Write-Banner -Color Green "OK Installed bolt.ps1 ($($release.name)) to: $boltPath"
 
     # bolt.ps1 registers its task-name completer when it runs, in the caller's session.
     # Running it once here turns Tab completion on without a restart. This is best effort.
@@ -155,7 +157,7 @@ try {
         try {
             Remove-Item -Path $tempDir -Recurse -Force -ErrorAction Stop
         } catch {
-            Write-Host "`n⚠ Could not remove the temporary directory: $tempDir" -ForegroundColor Yellow
+            Write-Host "`nWARNING: Could not remove the temporary directory: $tempDir" -ForegroundColor Yellow
         }
     }
 }
