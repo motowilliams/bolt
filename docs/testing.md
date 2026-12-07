@@ -31,6 +31,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
   - Tag: `Core`, `Installer`
 
+- **`worker/test/`** and **`worker/integration/`** - the installer-routing Worker (Node, no dependencies)
+  - `npm test` in `worker/` runs the unit tests with `fetch` mocked: routing by User-Agent, pass-through, upstream failure
+  - `npm run test:integration` calls the live site (`BOLT_URL` overrides the address) with the header sets that PowerShell, curl, wget, Chrome, Firefox and Safari send, and checks each gets `install.ps1`, `install.sh` or the docs. It also checks the HTTP-to-HTTPS redirect and the old `github.io` redirect
+  - The Worker workflow runs the integration tests after every deploy. They are not part of `npm test`, because they need the network and a deployed Worker
+
 - **`tests/SettingsSchema.Tests.ps1`** - Settings schema validation tests
   - `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable` against `bolt.settings.schema.json`
   - Covers wrong types, disallowed values, broken JSON, a missing schema file, and files left unchanged on refusal
