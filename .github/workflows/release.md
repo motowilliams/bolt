@@ -141,7 +141,7 @@ $docFiles = @(
 Also includes:
 - `bolt.settings.schema.json` - JSON schema for configuration
 - `bolt.settings.example.json` - Example configuration file
-- `Download.ps1` and `Download-Starter.ps1` - release download scripts
+- `Download-Starter.ps1` - downloads a starter package from a release
 - `New-BoltModule.ps1` - the module builder users run (`pwsh New-BoltModule.ps1 -Install`); it is the same file CI and this workflow run
 
 **Note**: Starter packages (e.g., `packages/.build-bicep`) are **excluded** from releases.
@@ -250,7 +250,7 @@ Each release includes:
 - Core files: `Bolt.psm1`, `Bolt.psd1`, `bolt.ps1`
 - Documentation: README, LICENSE, CHANGELOG, CONTRIBUTING, SECURITY, IMPLEMENTATION
 - Config files: `bolt.settings.schema.json`, `bolt.settings.example.json`
-- Utility Scripts: `Download.ps1`
+- Utility Scripts: `Download-Starter.ps1`
 
 **Starter Package Contents** (e.g., `bolt-starter-bicep-{version}.zip`):
 - Task scripts: `Invoke-*.ps1` files for the specific toolchain

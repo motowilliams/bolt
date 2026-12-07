@@ -42,7 +42,7 @@ If you answered no, create the sample task later with `.\bolt.ps1 -NewTask build
 
 On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
 
-To pick another version, run `Download.ps1`, which lists every release: `irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex`. If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
+To get another version, download it from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it. No script picks a release for you (see [ADR 0008](adr/0008-one-scripted-installer.md)). If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
 ```powershell
 .\bolt.ps1 -Help             # list available tasks
