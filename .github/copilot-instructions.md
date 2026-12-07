@@ -1,340 +1,18 @@
 # Bolt! - AI Agent Instructions
 
-## ⚠️ CRITICAL: NO HALLUCINATIONS POLICY
+> **Shared instructions live in [`AGENTS.md`](../AGENTS.md). Read it first.** It holds the rules that apply to every AI agent in this repo: accuracy, doing only what was asked, git and PR workflow, PowerShell standards, the installers, tests, and docs and CHANGELOG. This file keeps the longer reference material. Do not copy rules from `AGENTS.md` into this file: when the two disagree, some Copilot surfaces apply this file first, so a copy that drifts overrides the real rule. Change the rule in `AGENTS.md` only.
 
-**ZERO TOLERANCE for made-up information. This policy is strictly enforced.**
+## Rules That Apply to Every Agent
 
-### Prohibited Actions
-- **NEVER create fictional URLs, file paths, or endpoints**
-- **NEVER reference non-existent GitHub features or API endpoints**  
-- **NEVER make up function names, parameters, or features not in the codebase**
-- **NEVER invent configuration options or settings that don't exist**
-- **NEVER create imaginary CI/CD pipelines, workflows, or deployment targets**
+The shared rules live in [`AGENTS.md`](../AGENTS.md) and are not repeated here. Read these sections there:
 
-### Required Actions
-- **ALWAYS verify URLs exist before including them in any content**
-- **ALWAYS check the actual codebase for feature existence before documenting**
-- **ALWAYS use available tools (e.g., Get-ChildItem, Select-String, file_search) to verify information**
-- **ALWAYS ask the user if unsure about URL validity or feature existence**
-- **ALWAYS use real, working contact methods (like GitHub issues) instead of fictional ones**
+- **Accuracy first**: no made-up facts, say what you checked.
+- **Do only what was asked**: no commands in the user's environments, no unchecked recursive deletes, merge and tag only when told.
+- **Git and pull requests**: never commit to `main`, topic branches, worktrees, branch prefixes, `--body-file`.
+- **PowerShell**: cmdlets instead of Unix tools, named parameters, `[CmdletBinding()]`, `Join-Path`.
+- **Docs, README and CHANGELOG**: docs in the same PR, CHANGELOG conventions, writing style, release steps.
 
-### Verification Process
-1. **Before mentioning any URL**: Use tools to verify it exists or is a standard pattern
-2. **Before documenting features**: Use available search tools (e.g., Select-String, semantic_search) to confirm implementation
-3. **Before creating contact info**: Verify the target actually accepts the intended type of communication
-4. **When in doubt**: Ask the user or state uncertainty explicitly
-
-**Remember**: It's better to say "I need to verify this" than to provide incorrect information.
-
----
-
-## ⚠️ CRITICAL: USE POWERSHELL COMMANDS, NOT UNIX COMMANDS
-
-**This project uses PowerShell Core (cross-platform). NEVER use Unix-style commands - use PowerShell cmdlets instead.**
-
-### Commands to AVOID (Not Available)
-- **grep** - Use `Select-String` instead
-- **tail** - Use `Get-Content -Tail N` or `Select-Object -Last N` instead
-- **head** - Use `Get-Content -TotalCount N` or `Select-Object -First N` instead
-- **cat** - Use `Get-Content` instead
-- **ls** - Use `Get-ChildItem` instead (or `dir`)
-- **find** - Use `Get-ChildItem -Recurse` or `Where-Object` instead
-- **sed/awk** - Use `Select-String -Replace` or PowerShell string operations
-- **cut** - Use `Split-Path`, `substring()`
-- **wc** - Use `Measure-Object` instead
-
-### PowerShell Equivalents to USE
-
-| Task | PowerShell Command |
-|------|-------------------|
-| Search in files | `Select-String -Path *.ps1 -Pattern "text"` |
-| Show last N lines | `Get-Content file.txt -Tail 10` |
-| Show first N lines | `Get-Content file.txt -TotalCount 10` |
-| List files | `Get-ChildItem` or `dir` |
-| Find files recursively | `Get-ChildItem -Recurse -Filter "*.ps1"` |
-| Count items | `Get-ChildItem | Measure-Object` |
-| Filter output | `Get-ChildItem | Where-Object { $_.Length -gt 1000 }` |
-| Select specific properties | `Get-ChildItem | Select-Object Name, Length` |
-| Pipe output to file | `Get-Content file.txt | Out-File output.txt` |
-| Show last N results | `Get-Process | Select-Object -Last 5` |
-
-### Examples
-
-**❌ WRONG - Using Unix commands:**
-```powershell
-.\bolt.ps1 -ListTasks | grep "build"
-.\bolt.ps1 -ListTasks | tail -10
-Get-Content file.txt | head -5
-```
-
-**✅ CORRECT - Using PowerShell commands:**
-```powershell
-.\bolt.ps1 -ListTasks | Select-String "build"
-.\bolt.ps1 -ListTasks | Select-Object -Last 10
-Get-Content file.txt | Select-Object -First 5
-```
-
-### Key Rules
-- **Always use PowerShell cmdlets** when available (Get-ChildItem, Select-String, Where-Object, etc.)
-- **Never assume Unix command availability** - they may not be installed
-- **Test commands first** if unsure - use `Get-Command` to verify availability
-- **Use full cmdlet names initially**, then aliases in casual contexts
-- **When piping output, use PowerShell cmdlets**, not Unix utilities
-
----
-
-## ⚠️ CRITICAL: GIT BRANCHING PRACTICES
-
-**ZERO TOLERANCE for commits to main/master branches. This policy is strictly enforced.**
-
-**PREFERRED WORKFLOW: Use Git Worktrees** - See `.github/instructions/feature-branches.instructions.md` for detailed worktree workflow. Worktrees allow working on multiple branches simultaneously without stashing or losing work-in-progress.
-
-**Alternative: Traditional branching** - If worktrees are not appropriate for the situation, follow the traditional git checkout workflow below.
-
-### Prohibited Actions
-- **NEVER commit directly to main or master** - This will break workflows and should never happen
-- **NEVER assume it's okay to commit to main** - Always ask first, even if instructions seem to imply it
-- **NEVER bypass the branching workflow** - Even for "small fixes" or "one-line changes"
-- **NEVER merge PRs yourself** - User is responsible for merging after review
-- **NEVER rebase main branch** - Use feature branches exclusively
-
-### Required Actions
-- **ALWAYS create a topic branch before making any commits** - Use feature/, bugfix/, documentation/, or hotfix/ prefix
-- **ALWAYS ask the user about branch strategy before committing** - Pause and ask: "Should I work on a new branch or an existing branch?"
-- **ALWAYS verify current branch before committing** - Run `git branch` to see which branch is active (will show * marker)
-- **ALWAYS use descriptive branch names** - Examples: `feature/add-task-validation`, `bugfix/task-rename-caching`, `documentation/update-readme`
-- **ALWAYS commit on the specified branch** - After user confirms strategy, only then proceed with `git commit`
-
-### Branching Workflow
-
-**Step 1: Identify Current Situation**
-```powershell
-# Check git status and current branch
-git status
-git branch
-
-# If on main or master, you must create a new branch
-```
-
-**Step 2: Ask User About Strategy**
-```
-Question to Ask: "I need to make changes to the following files:
-- file1.ps1
-- file2.ps1
-
-Should I:
-a) Create a new branch for this work (e.g., feature/name or bugfix/name)?
-b) Use an existing branch you have in mind?
-
-What branch strategy would you prefer?"
-```
-
-**Step 3: Create Worktree (Preferred) or Branch**
-```powershell
-# PREFERRED: Create a worktree (see .github/instructions/feature-branches.instructions.md)
-# Pattern: ../<repo-name>-wt-<sanitized-branch-name>
-
-# Example: branch 'feature/descriptive-name' → directory '../bolt-wt-feature-descriptive-name'
-git worktree add -b feature/descriptive-name ../bolt-wt-feature-descriptive-name main
-Set-Location -Path ../bolt-wt-feature-descriptive-name
-
-# ALTERNATIVE: Traditional branch (if worktrees not suitable)
-git checkout -b feature/descriptive-name
-
-# If using existing branch
-git checkout existing-branch-name
-
-# Verify you're on the right branch
-git branch
-```
-
-**Step 4: Make Changes and Commit**
-```powershell
-# Make your code changes using standard tools
-# Then commit on the topic branch
-git add .
-git commit -m "descriptive message"
-
-# Show what you've done
-git log --oneline -1
-```
-
-### Branch Naming Conventions
-
-| Prefix | Use Case | Example |
-|--------|----------|---------|
-| `feature/` | New features or enhancements | `feature/add-task-caching` |
-| `bugfix/` | Bug fixes | `bugfix/fix-task-discovery` |
-| `documentation/` | Documentation or README updates | `documentation/update-instructions` |
-| `hotfix/` | Urgent fixes (rare) | `hotfix/security-patch` |
-| `test/` | Test improvements or debugging | `test/improve-cleanup-pattern` |
-
-### Real Examples from This Project
-
-**❌ WRONG - Committing to main**
-```powershell
-git add .
-git commit -m "Fix bug"
-# You're on main branch (just committed a major mistake!)
-```
-
-**✅ CORRECT - Working on feature branch (Worktree - Preferred)**
-```powershell
-# Step 1: Check status
-git status        # Shows on main
-git branch        # Shows * main
-git worktree list # Shows existing worktrees
-
-# Step 2: Ask user
-# "I need to fix the task discovery bug. Should I create a feature/fix-task-discovery worktree?"
-
-# Step 3: Create worktree (after user confirms)
-git worktree add -b feature/fix-task-discovery ../bolt-wt-feature-fix-task-discovery main
-Set-Location -Path ../bolt-wt-feature-fix-task-discovery
-
-# Step 4: Make changes and commit
-git add .
-git commit -m "fix: Improve task discovery handling for renamed files"
-```
-
-**✅ CORRECT - Working on feature branch (Traditional)**
-```powershell
-# Step 1: Check status
-git status        # Shows on main
-git branch        # Shows * main
-
-# Step 2: Ask user
-# "I need to fix the task discovery bug. Should I create a feature/fix-task-discovery branch?"
-
-# Step 3: Create branch (after user confirms)
-git checkout -b feature/fix-task-discovery
-
-# Step 4: Make changes and commit
-git add .
-git commit -m "fix: Improve task discovery handling for renamed files"
-```
-
-### Common Scenarios
-
-**Scenario 1: Need to split commits across branches**
-```
-User says: "The test cleanup changes should go on a branch, but the core fix can stay on bugfix/task-name-caching"
-
-Steps:
-1. git reset --soft HEAD~1          # Undo last commit, keep changes staged
-2. git reset HEAD                   # Unstage everything
-3. git add file1.ps1                # Stage test cleanup file only
-4. git commit -m "test: Improve cleanup" # Commit to feature/update-tests
-5. git checkout bugfix/task-name-caching  # Switch back to bugfix branch
-6. git add .                        # Stage remaining changes
-7. git commit -m "fix: Add filename fallback" # Commit to bugfix branch
-```
-
-**Scenario 2: Started on wrong branch**
-```
-You realize you committed to main by mistake:
-
-1. git reset --soft HEAD~1          # Undo commit but keep changes staged
-2. git checkout -b feature/correct-branch  # Create new branch with correct name
-3. git commit -m "descriptive message"  # Commit on new branch
-4. git checkout main                # Go back to main
-5. git reset --hard origin/main      # Reset main to match origin (remove your commit)
-```
-
-**Scenario 3: User says "just put it on main"**
-```
-Even if user explicitly says "just put it on main", STILL ask about branching:
-- "I understand you want the changes on main, but our workflow requires using topic branches first."
-- "Should I create a feature/descriptive-name branch and you can review/merge to main?"
-- This maintains code review workflow and prevents accidental breaking changes.
-```
-
-### Anti-Patterns to Avoid
-
-- ❌ **Committing directly to main** - Never, even if it's "just one line"
-- ❌ **Using `git push -f` (force push)** - Can break shared branches, only use on personal branches if absolutely necessary
-- ❌ **Merging without testing** - Verify changes work before considering a branch "ready"
-- ❌ **Committing before asking user** - Always confirm branch strategy first
-- ❌ **Using `git reset --hard` on shared branches** - Only safe on personal feature branches
-- ❌ **Assuming current branch is safe** - Always verify with `git branch` before committing
-
-### Key Rules
-
-1. **main is sacred** - Treat main like a production branch. Commits go through feature branches and review.
-2. **Always ask first** - Pause before committing and confirm branch strategy with user.
-3. **Verify branch name** - Run `git branch` to see which branch is active (has * marker).
-4. **Use descriptive names** - Branch names should explain the work (not "test", "work", "temp").
-5. **One feature per branch** - Don't mix unrelated changes on the same branch.
-6. **Commit descriptively** - Use clear commit messages that explain *what* and *why*.
-
-**Remember**: Protecting main is protecting the entire project. Always default to creating a topic branch and asking the user.
-
----
-
-## Writing Style: Keep It Simple and Direct
-
-Write like you're explaining something to a coworker - no fluff, no fancy words, just clear thinking. Use only printable ASCII characters in all documentation. No em dash characters allowed.
-
-### Words and Phrases to Avoid
-- **Fancy filler words**: comprehensive, robust, leverage, synergy, ecosystem, innovative, seamless, cutting-edge, paradigm
-- **Marketing speak**: world-class, best-in-class, industry-leading, next-generation, revolutionary
-- **Vague descriptions**: powerful, elegant, sophisticated, amazing, brilliant, state-of-the-art
-- **Overused jargon**: utilize (just say "use"), implement (say "add" or "create"), facilitate, optimize, scalable
-
-### How to Write About Bolt
-
-**❌ Bad:**
-> Bolt leverages a comprehensive, robust architecture to seamlessly orchestrate tasks with innovative dependency resolution capabilities.
-
-**✅ Good:**
-> Bolt runs tasks in order and automatically handles their dependencies - no special setup needed.
-
-**❌ Bad:**
-> This implementation provides a synergistic approach to cross-platform module management.
-
-**✅ Good:**
-> The module works the same way on Windows, Linux, and macOS.
-
-### Style Guidelines
-
-1. **Use simple, active verbs**: "run", "create", "check", "delete", "find" instead of "facilitate", "implement", "leverage"
-
-2. **Be specific**: Say what actually happens, not what it enables
-   - ❌ "This provides flexibility" 
-   - ✅ "You can use custom task directories with `-TaskDirectory`"
-
-3. **Use short sentences**: One idea per sentence, break up long ones
-
-4. **Use basic vocabulary**: If you'd explain it to a new developer, you're on track
-
-5. **Show examples**: A code snippet shows more than 10 words of description
-
-6. **Keep lists concise**: Bullet points, not paragraphs
-
-7. **Avoid needless adjectives**: Don't say "powerful tool" or "flexible system" - just say what it does
-
-8. **Use valid emojis only**: Only use standard, valid Unicode emojis in documentation
-   - ❌ Invalid or corrupted emoji characters (avoid broken/unknown emoji glyphs)
-   - ✅ Valid standard emojis (🎉, ✅, ❌, etc.)
-   - Test emoji rendering before committing
-   - When in doubt, use ASCII alternatives instead
-
-9. **Avoid specific test counts**: Don't include exact test counts in documentation
-   - ❌ "Pester test suite with comprehensive coverage (221 tests)"
-   - ✅ "Pester test suite with comprehensive coverage"
-   - Test counts change frequently and don't add value
-   - Focus on test coverage quality, not quantity
-
-### Documentation Checklist
-
-Before writing something:
-- [ ] Can I remove any fancy words without losing meaning?
-- [ ] Would I explain it this way to a coworker in Slack?
-- [ ] Does it tell you what to actually do, not just what's possible?
-- [ ] Would a new developer understand this?
-- [ ] Can I add a code example instead of more words?
-
-**Remember**: Clear beats clever. Direct beats impressive. Simple beats everything.
+The git worktree workflow is the skill [`.claude/skills/git-worktree/SKILL.md`](../.claude/skills/git-worktree/SKILL.md).
 
 ---
 
@@ -386,14 +64,12 @@ This is **Bolt**, a self-contained PowerShell build system (`bolt.ps1`) designed
 
 **Architecture Pattern**: Monolithic orchestrator (`bolt.ps1`) + modular task scripts (`.build/*.ps1`) + optional package starters (`packages/`)
 
-**Last Updated**: December 2025
-
 ### Current Project Status
 
 The project is a **working example** that includes:
 - ✅ Complete build orchestration system (`bolt.ps1`)
 - ✅ Bicep starter package with format, lint, build tasks (`packages/.build-bicep`)
-- ✅ Pester test suite with comprehensive coverage
+- ✅ Pester test suite
 - ✅ Example Azure infrastructure (App Service + SQL) for testing Bicep starter
 - ✅ Multi-task execution with dependency resolution
 - ✅ Tab completion and help system (script and module mode)
@@ -404,7 +80,7 @@ The project is a **working example** that includes:
 - ✅ Cross-platform support (Windows, Linux, macOS)
 - ✅ Security validation suite (path traversal, command injection protection)
 - ✅ MIT License
-- ✅ Comprehensive documentation (README.md, IMPLEMENTATION.md, CONTRIBUTING.md)
+- ✅ Documentation (README.md, IMPLEMENTATION.md, CONTRIBUTING.md)
 
 **Ready to use**: The system is functional and can be adapted for any PowerShell-based build workflow. Package starters provide pre-built task collections for specific toolchains.
 
@@ -448,69 +124,36 @@ The project is a **working example** that includes:
 
 **If user requests this**: Explain race condition risks, suggest task-level parallelism for file processing.
 
-#### ❌ Task Argument Passing via Bolt CLI
+#### Named Task Arguments via the Bolt CLI
 
-**Status**: Will NEVER implement
+**Status**: Not supported. See [ADR 0006](../docs/adr/0006-no-task-arguments-via-cli.md).
 
-**Description**: Passing named arguments to task scripts through bolt.ps1 command line (e.g., `.\bolt.ps1 deploy -Environment prod`).
+**What happens today**: `bolt.ps1` forwards parameters it does not know to tasks through `-Arguments`, and they bind **by position only**. `.\bolt.ps1 yourtask -Name "Bolt"` sets `$Name` to the text `-Name` and drops `"Bolt"`. Bolt does not reject the extra arguments. See [docs/usage.md](../docs/usage.md).
 
-**Rationale**:
-- **Parameter ambiguity**: When bolt orchestrates multiple tasks (e.g., `format lint deploy`), there's no way to determine which task receives which arguments
-- **Parameter collision**: Task arguments would conflict with bolt's own parameters (`-Task`, `-Only`, `-Outline`, `-TaskDirectory`)
-- **Complexity**: Would require complex parsing to distinguish bolt parameters from task parameters
-- **Direct invocation works**: Tasks can still accept parameters when called directly: `.\Invoke-Deploy.ps1 -Environment prod` (but this bypasses dependency resolution)
+**Rationale for not supporting named arguments**:
+- **Ambiguity**: with several tasks (`format lint deploy -Environment prod`), nothing says which task gets `-Environment`.
+- **Collision**: a bolt parameter with a common name would capture a task's own argument. This is why the version switch is `-ShowVersion` and not `-Version`.
 
-**Dangerous Pattern**:
-```powershell
-# If bolt supported task arguments, this would be ambiguous:
-.\bolt.ps1 format lint deploy -Environment prod -Region eastus
-# Which task gets -Environment? Which gets -Region? Both? All three?
+**Alternatives** (in preference order):
+1. `bolt.settings.json`, read in tasks as `$BoltConfig` (typed, validated, injected into every task).
+2. Environment variables, for runtime values.
+3. A configuration file that the task loads itself.
 
-# Direct script call works but skips dependencies:
-.\Invoke-Deploy.ps1 -Environment prod  # ✓ Works, but no format/lint executed
-```
-
-**Alternative Approaches** (in preference order):
-1. **Use `bolt.settings.json` with `$BoltConfig`** (PREFERRED) - Type-safe, validated, auto-injected into all tasks:
-   ```json
-   // bolt.settings.json
-   {
-     "Azure": {
-       "Environment": "prod",
-       "Region": "eastus",
-       "SubscriptionId": "abc-123"
-     }
-   }
-   ```
-   ```powershell
-   # In task script: $BoltConfig.Azure.Environment
-   .\bolt.ps1 deploy  # Config auto-injected
-   ```
-
-2. **Use environment variables** - For dynamic/runtime values:
-   ```powershell
-   $env:DEPLOY_ENV = "prod"
-   $env:DEPLOY_REGION = "eastus"
-   .\bolt.ps1 deploy  # Read $env:DEPLOY_ENV in task script
-   ```
-
-3. **Load configuration files** - For complex scenarios, load JSON/YAML/XML within task scripts
-
-**Design philosophy**: Configuration should be declarative (config files) not imperative (command-line arguments). Type safety and validation are more important than command-line convenience.
-
-**If user requests this**: Explain parameter ambiguity problem with multi-task examples, direct them to `bolt.settings.json` (preferred) or environment variables. Mention that direct script invocation (`.\Invoke-Task.ps1 -Args`) still works but bypasses dependency resolution.
+**If a user asks for this**: explain the ambiguity with a multi-task example and point to `bolt.settings.json`. Calling a task script directly (`.\Invoke-Deploy.ps1 -Environment prod`) works but skips dependency resolution.
 
 ### Parameter Sets
 
-Bolt uses PowerShell parameter sets for clean, validated interfaces:
+Bolt uses PowerShell parameter sets for clean, validated interfaces. There are nine:
 
-1. **Help** (default) - Shows usage when no parameters provided
-2. **TaskExecution** - For running tasks with `-Task`, `-Only`, `-Outline`, `-TaskDirectory`
-3. **ListTasks** - For listing tasks with `-ListTasks` (alias: `-Help`)
-4. **CreateTask** - For creating new tasks with `-NewTask`
-5. **ListVariables** - For viewing configuration variables with `-ListVariables`
-6. **AddVariable** - For adding/updating variables with `-AddVariable -Name <name> -Value <value>`
-7. **RemoveVariable** - For removing variables with `-RemoveVariable -VariableName <name>`
+1. **Help** (default) - shows usage when no parameters are provided
+2. **TaskExecution** - runs tasks with `-Task`, `-Only`, `-Outline`, `-TaskDirectory`, `-Arguments`
+3. **ListTasks** - lists tasks with `-ListTasks` (alias: `-Help`)
+4. **CreateTask** - creates a task with `-NewTask`
+5. **ListVariables** - shows configuration variables with `-ListVariables`
+6. **AddVariable** - adds or updates a variable with `-AddVariable -Name <name> -Value <value>`
+7. **RemoveVariable** - removes a variable with `-RemoveVariable -VariableName <name>`
+8. **ValidateTasks** - checks task files with `-ValidateTasks`
+9. **ShowVersion** - prints the version with `-ShowVersion`
 
 **Module installation** uses separate script `New-BoltModule.ps1` with its own parameter sets (Install, Uninstall).
 
@@ -536,7 +179,7 @@ Tasks are discovered via **comment-based metadata** in `.build/*.ps1` files (or 
 ### Task Discovery Flow
 
 1. `Get-CoreTasks()` - returns hashtable of built-in tasks (check-index, check)
-2. `Get-ProjectTasks($BuildPath)` - scans specified directory, parses metadata using regex on first 30 lines
+2. `Get-ProjectTasks($BuildPath)` - scans specified directory, parses metadata using regex on the first 30 lines (tab completion reads only the first 20, so keep metadata in the first 20)
 3. `Get-AllTasks($TaskDirectory)` - merges both, project tasks win conflicts, uses `$TaskDirectory` parameter (default: `.build`)
 4. Tab completion (`Register-ArgumentCompleter`) queries same discovery logic, respects `-TaskDirectory` from command line
 
@@ -1111,73 +754,18 @@ This project includes a release workflow at `.github/workflows/release.yml`:
 
 See `.github/workflows/release.yml` and `.github/workflows/release.md` for complete workflow configuration and documentation.
 
-### ⚠️ CRITICAL: Workflow Documentation Synchronization
+### Workflow Documentation Synchronization
 
-**MANDATORY: When modifying any GitHub Actions workflow, the corresponding documentation MUST be updated.**
+When you change a workflow in `.github/workflows/*.yml`, update its `.md` file in the same PR. Nothing enforces this: no CI step checks it and nothing comments on the PR, so a missed update has to be caught in review.
 
-**Rule**: Workflow files (`.github/workflows/*.yml`) and their documentation (`.github/workflows/*.md`) must stay in sync.
+**Current pairs**:
+- `.github/workflows/ci.yml` and `.github/workflows/ci.md` (prompt: `.github/prompts/document.ci.workflow.prompt.md`)
+- `.github/workflows/release.yml` and `.github/workflows/release.md` (prompt: `.github/prompts/document.release.workflow.prompt.md`)
+- `.github/workflows/worker.yml` has neither a `.md` nor a prompt yet. This is a known gap.
 
-**Required Actions When Modifying Workflows:**
+**New workflows**: add `.github/workflows/<name>.md` and `.github/prompts/document.<name>.workflow.prompt.md`.
 
-1. **ALWAYS check if documentation exists** - Before modifying any `.yml` workflow:
-   ```powershell
-   # Check for corresponding .md file
-   Test-Path -Path ".github/workflows/ci.md"  # For ci.yml
-   ```
-
-2. **ALWAYS remind the user to update documentation** - After making workflow changes:
-   ```
-   ⚠️ REMINDER: You modified .github/workflows/ci.yml
-   
-   Please update the documentation to keep it in sync:
-   - Run the documentation prompt: .github/prompts/document.ci.workflow.prompt.md
-   - Or manually update: .github/workflows/ci.md
-   
-   The CI validation will fail if documentation is not updated.
-   ```
-
-3. **ALWAYS offer to regenerate documentation** - After workflow changes, ask:
-   ```
-   Would you like me to regenerate the workflow documentation now using the prompt?
-   ```
-
-**Current Workflow Documentation Pairs:**
-- `.github/workflows/ci.yml` ↔ `.github/workflows/ci.md`
-  - Prompt: `.github/prompts/document.ci.workflow.prompt.md`
-- `.github/workflows/release.yml` ↔ `.github/workflows/release.md`
-  - Prompt: `.github/prompts/document.release.workflow.prompt.md`
-
-**Future Workflows:**
-- When adding new workflows (e.g., `release.yml`, `deploy.yml`), create corresponding:
-  - Documentation: `.github/workflows/{workflow-name}.md`
-  - Prompt: `.github/prompts/document.{workflow-name}.workflow.prompt.md`
-
-**Why This Matters:**
-- New contributors rely on documentation to understand CI processes
-- Outdated docs lead to confusion and wasted time
-- Documentation should be a reliable source of truth
-- Automation can't help if the docs are wrong
-
-**Validation:**
-- CI includes a validation step that checks for workflow changes
-- If `.github/workflows/*.yml` changes without corresponding `.md` update, CI adds a PR comment
-- The comment reminds developers to update documentation
-
-**Example Reminder Format:**
-```markdown
-⚠️ **Workflow Documentation Out of Sync**
-
-Changes detected in `.github/workflows/ci.yml` without corresponding updates to `.github/workflows/ci.md`.
-
-**Action Required:**
-1. Review the workflow changes
-2. Update documentation using the prompt: `.github/prompts/document.ci.workflow.prompt.md`
-3. Commit both files together
-
-This ensures new contributors have accurate information about the CI process.
-```
-
-**Remember**: Documentation is code. Treat it with the same rigor as the workflow itself.
+**After you change a workflow**: tell the user the matching `.md` needs updating, and offer to do it.
 
 ## Known Limitations & Quirks
 
@@ -1290,15 +878,7 @@ $path = "$PSScriptRoot\subfolder\file.txt"
 
 This project uses **Pester** for PowerShell testing. The test suite is organized with separate locations for core and module-specific tests:
 
-**Test Structure**:
-- **`tests/bolt.Tests.ps1`** - Core Bolt orchestration using mock fixtures
-- **`tests/security/Security.Tests.ps1`** - Core security validation tests (P0 fixes)
-- **`tests/security/SecurityTxt.Tests.ps1`** - RFC 9116 compliance tests
-- **`tests/security/SecurityLogging.Tests.ps1`** - Security event logging tests
-- **`tests/security/OutputValidation.Tests.ps1`** - Terminal injection protection tests
-- **`packages/.build-bicep/tests/Tasks.Tests.ps1`** - Bicep task validation tests
-- **`packages/.build-bicep/tests/Integration.Tests.ps1`** - End-to-end Bicep integration tests
-- **`tests/fixtures/`** - Mock tasks for testing Bolt orchestration without external dependencies
+**Test Structure**: the full list of test files, their tags and what each needs is in [docs/testing.md](../docs/testing.md) and [.github/workflows/ci.md](workflows/ci.md). Mock tasks live in `tests/fixtures/`. The Bicep package carries its own tests under `packages/.build-bicep/tests/`.
 
 **Running tests**:
 ```powershell
@@ -1368,18 +948,10 @@ $result = Invoke-Bolt -Arguments @('mock-simple') `
 # - No file copying or temporary directories needed
 ```
 
-**Test Results**:
-```
-Tests Passed: 221
-Tests Failed: 0
-Skipped: 0
-Total Time: ~15 seconds
-```
-
 ### Validation Strategy
 
 - **Exit codes**: CI/CD integration via `$LASTEXITCODE` (0=success, 1=failure)
-- **Pester tests**: Comprehensive unit and integration tests for all functionality
+- **Pester tests**: Unit and integration tests (see [docs/testing.md](../docs/testing.md))
 - **NUnit XML output**: `TestResults.xml` for CI/CD pipeline integration
 - **Bicep validation**: lint task catches syntax errors
 - **Local-first principle**: Tasks run identically locally and in CI (90/10 rule)
@@ -1443,260 +1015,7 @@ The project uses `.editorconfig` for consistent code formatting:
 
 ## Changelog Maintenance
 
-This project follows [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/) format for documenting changes.
-
-**When to update CHANGELOG.md**:
-- Adding new features or functionality
-- Making breaking changes
-- Fixing bugs
-- Deprecating features
-- Removing features
-- Addressing security vulnerabilities
-- Making significant documentation changes
-
-**Do NOT update CHANGELOG.md for**:
-- Typo fixes in comments or minor documentation tweaks
-- Refactoring that doesn't change behavior
-- Internal code reorganization
-- Test-only changes (unless adding new test categories)
-
-### Changelog Format
-
-**Structure**:
-```markdown
-## [Unreleased]
-
-### Added
-- New features and capabilities
-
-### Changed
-- Changes to existing functionality
-
-### Deprecated
-- Features marked for removal in future versions
-
-### Removed
-- Features removed in this version
-
-### Fixed
-- Bug fixes
-
-### Security
-- Security vulnerability fixes
-```
-
-### Adding Entries
-
-**Always add to `[Unreleased]` section** under the appropriate category:
-
-```markdown
-## [Unreleased]
-
-### Added
-- **Feature Name**: Brief description of the feature
-  - Sub-bullet for important details
-  - Cross-reference with `-Parameter` names or function names
-  - Mention platform-specific behavior if applicable
-```
-
-**Writing good changelog entries**:
-- Start with a brief, descriptive summary in **bold**
-- Include enough context for users to understand the change
-- Reference specific parameters, functions, or files when relevant
-- Use present tense ("Add" not "Added")
-- Be consistent with existing entry style
-- Group related changes together with sub-bullets
-
-**Examples**:
-```markdown
-### Added
-- **Module Installation**: `-AsModule` parameter to install Bolt as a PowerShell module
-  - Enables global `bolt` command accessible from any directory
-  - Cross-platform support (Windows, Linux, macOS)
-  - Automatic upward directory search for `.build/` folders
-
-### Changed
-- Updated task discovery to support both script and module modes
-- Modified `Get-AllTasks` to accept `$ScriptRoot` parameter
-
-### Fixed
-- Cross-platform compatibility for module installation paths
-```
-
-### Release Process
-
-**CRITICAL**: When the user asks to "prepare release X.Y.Z" or "update changelog for X.Y.Z", you must ACTUALLY UPDATE the CHANGELOG.md file with the version number and date, not just stage the content.
-
-When creating a new release, perform these concrete steps:
-
-1. **Determine the release date**:
-   - Use the current date in ISO format: `YYYY-MM-DD`
-   - Example: `2026-01-23`
-
-2. **Update CHANGELOG.md to move `[Unreleased]` content**:
-   - Change `## [Unreleased]` header to `## [X.Y.Z] - YYYY-MM-DD`
-   - Add a NEW empty `## [Unreleased]` section at the top (after the file header)
-   - Example transformation:
-     ```markdown
-     ## [Unreleased]
-     
-     ### Added
-     - New feature
-     ```
-     Becomes:
-     ```markdown
-     ## [Unreleased]
-     
-     ## [X.Y.Z] - YYYY-MM-DD
-     
-     ### Added
-     - New feature
-     ```
-
-3. **Use Semantic Versioning** to determine the version number:
-   - **Major (X.0.0)**: Breaking changes to core functionality or task metadata format
-   - **Minor (X.Y.0)**: New features, new parameters, backward-compatible enhancements
-   - **Patch (X.Y.Z)**: Bug fixes, documentation updates, minor improvements
-
-4. **Update version comparison links** at the bottom of CHANGELOG.md:
-   - Update the `[Unreleased]` link to compare from the new version
-   - Add a new comparison link for the new version
-   - Example:
-     ```markdown
-     [Unreleased]: https://github.com/motowilliams/bolt/compare/v1.1.0...HEAD
-     [1.1.0]: https://github.com/motowilliams/bolt/compare/v1.0.0...v1.1.0
-     [1.0.0]: https://github.com/motowilliams/bolt/releases/tag/v1.0.0
-     ```
-
-5. **Verify the changes**:
-   - Check that the version header includes the date: `## [X.Y.Z] - YYYY-MM-DD`
-   - Check that a new empty `[Unreleased]` section exists at the top
-   - Check that version comparison links are updated correctly
-
-**Example Complete Workflow**:
-
-If the user says "prepare 0.10.0 release":
-1. Get current date: `2026-01-23`
-2. Edit CHANGELOG.md to change `## [Unreleased]` to `## [0.10.0] - 2026-01-23`
-3. Add new empty `## [Unreleased]` section above the new version
-4. Update links:
-   - Change: `[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.9.0...HEAD`
-   - To: `[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.10.0...HEAD`
-   - Add: `[0.10.0]: https://github.com/motowilliams/bolt/compare/v0.9.0...v0.10.0`
-
-4. **Create empty `[Unreleased]` section** for next changes
-
-### Common Patterns
-
-**New Parameters**:
-```markdown
-### Added
-- **Parameter Name**: `-ParameterName` to enable specific behavior
-  - Description of what it does
-  - Usage example if helpful
-```
-
-**Breaking Changes**:
-```markdown
-### Changed
-- **BREAKING**: Old behavior replaced with new behavior
-  - Migration path: how to update existing usage
-  - Affected functionality: what will break
-```
-
-**Bug Fixes**:
-```markdown
-### Fixed
-- Task execution now correctly handles edge case X
-- Cross-platform path resolution in module installation
-```
-
-**Security Issues**:
-```markdown
-### Security
-- Fixed command injection vulnerability in task parameter handling
-- Added input sanitization for user-provided task names
-```
-
-### Documenting Failed Approaches
-
-**CRITICAL**: Document approaches that didn't work to avoid wasting time repeating them.
-
-Add a **`### Technical Notes`** subsection within relevant changelog entries to capture:
-- Implementation attempts that failed
-- Why they didn't work
-- What was learned
-- The solution that ultimately worked
-
-**Format**:
-```markdown
-## [Unreleased]
-
-### Added
-- **Module Installation**: `New-BoltModule.ps1` script to install Bolt as a PowerShell module
-  - Enables global `bolt` command accessible from any directory
-  - Cross-platform support (Windows, Linux, macOS)
-  - Automatic upward directory search for `.build/` folders
-  
-  **Technical Notes**:
-  - ❌ **Failed**: Attempted to fake `$PSScriptRoot` in module mode using `Set-Variable -Scope Script`
-    - PowerShell doesn't allow overriding automatic variables
-    - Module execution always uses module's location, not project root
-  - ❌ **Failed**: Tried passing project root as function parameter to every function
-    - Required massive refactoring of all functions
-    - Made function signatures inconsistent and hard to maintain
-  - ✅ **Solution**: Used environment variable `$env:BOLT_PROJECT_ROOT` to pass context
-    - Module sets variable before invoking bolt.ps1
-    - Core script checks variable and sets `$script:EffectiveScriptRoot`
-    - All functions use `$script:EffectiveScriptRoot` instead of `$PSScriptRoot`
-```
-
-**Benefits**:
-- Prevents future developers from trying the same failed approaches
-- Documents the reasoning behind current implementation
-- Provides learning context for similar problems
-- Shows evolution of the solution
-
-**When to add Technical Notes**:
-- Complex features with multiple attempted solutions
-- Non-obvious implementation decisions
-- Cross-platform compatibility issues
-- Performance optimizations
-- Security fixes with multiple iterations
-- Breaking changes requiring careful migration
-
-**Example patterns**:
-```markdown
-### Changed
-- **BREAKING**: Updated task discovery to use upward directory search
-  
-  **Technical Notes**:
-  - ❌ **Failed**: Tried using Git repository root detection
-    - Not all projects use Git
-    - Breaks in subdirectories without `.git/` folder
-  - ❌ **Failed**: Used current working directory
-    - Doesn't work when invoked from arbitrary locations
-    - Breaks when calling from VS Code tasks
-  - ✅ **Solution**: Search upward for `.build/` directory (like Git searches for `.git/`)
-    - Works from any subdirectory
-    - No external dependencies (Git, etc.)
-    - Consistent with developer mental model
-
-### Fixed
-- Cross-platform module installation paths
-  
-  **Technical Notes**:
-  - ❌ **Failed**: Used `$HOME/Documents/PowerShell/Modules` directly
-    - Hardcoded path separator breaks on Linux
-    - `Documents` folder doesn't exist on Linux/macOS
-  - ❌ **Failed**: Used `[Environment]::GetFolderPath('MyDocuments')` for all platforms
-    - Linux/macOS returns empty or unexpected paths
-    - PowerShell module path differs by platform
-  - ✅ **Solution**: Platform detection with appropriate folder paths
-    - Windows: `GetFolderPath('MyDocuments')` + `PowerShell/Modules`
-    - Linux/macOS: `GetFolderPath('LocalApplicationData')` + `powershell/Modules`
-    - Uses `$IsWindows`, `$IsLinux`, `$IsMacOS` automatic variables
-```
+The CHANGELOG rules, the release preparation steps and the post-release checks are in [`AGENTS.md`](../AGENTS.md) section 8. The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); read the top of `CHANGELOG.md` for the current style.
 
 ## Quick Reference
 
@@ -1714,7 +1033,7 @@ Add a **`### Technical Notes`** subsection within relevant changelog entries to 
 .\bolt.ps1 format lint build -Only # Multiple tasks without deps
 
 # Testing with Pester
-Invoke-Pester                      # Run all tests (~15s)
+Invoke-Pester                      # Run all tests
 Invoke-Pester -Tag Core            # Only orchestration tests (~1s)
 Invoke-Pester -Tag Security        # Only security tests (~10s)
 Invoke-Pester -Tag Bicep-Tasks     # Only Bicep task tests (~22s)
@@ -1736,8 +1055,8 @@ bolt build                                  # Use globally after installation
 bolt -ListTasks                             # Works from any subdirectory (upward search)
 
 # Manifest generation
-.\generate-manifest.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
-.\generate-manifest-docker.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
+.\infra\generate-manifest.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
+.\infra\generate-manifest-docker.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
 
 # VS Code shortcuts
 Ctrl+Shift+B                       # Run default build task
@@ -1755,8 +1074,8 @@ Ctrl+Shift+P > Tasks: Run Test Task # Select test task
 
 ### Source Code
 - `bolt.ps1` - Main orchestrator (task discovery, dependency resolution, execution)
-- `generate-manifest.ps1` - PowerShell module manifest generator (analyzes modules, creates .psd1 files)
-- `generate-manifest-docker.ps1` - Docker wrapper for containerized manifest generation
+- `infra/generate-manifest.ps1` - PowerShell module manifest generator (analyzes modules, creates .psd1 files)
+- `infra/generate-manifest-docker.ps1` - Docker wrapper for containerized manifest generation
 - `.build/Invoke-*.ps1` - User-customizable task templates (placeholders)
 - `packages/.build-bicep/Invoke-*.ps1` - Bicep task implementations (format, lint, build)
 

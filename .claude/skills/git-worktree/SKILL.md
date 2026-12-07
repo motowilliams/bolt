@@ -1,5 +1,4 @@
 ---
-applyTo: '**'
 name: git-worktree
 description: Manages git worktrees for feature branch workflows. Use when the user asks about starting new features, creating branches, git workflow, feature development, or working on multiple branches. This is the PREFERRED method over git checkout for all branching workflows.
 ---
