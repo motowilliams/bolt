@@ -91,7 +91,7 @@ describe('PowerShell clients get install.ps1', () => {
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /^text\/plain/);
       assert.ok(body.includes(PS1_MARKER), 'expected install.ps1, got: ' + body.slice(0, 120));
-      assert.ok(!body.includes('Available Releases'), 'got the interactive Download.ps1 menu');
+      assert.ok(!body.includes('Available Releases'), 'got a release picker menu instead of install.ps1');
     });
   }
 });
