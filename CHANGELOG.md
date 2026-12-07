@@ -10,13 +10,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.15.0] - 2026-12-06
 
 ### Added
-- **Script version**: `.\bolt.ps1 -ShowVersion` prints the installed Bolt version. The release workflow stamps the tag's version into `bolt.ps1` (`.scripts/release/Set-ScriptVersion.ps1`); a checkout reports `0.0.0-dev`. The flag is not named `-Version`, so a task's own `-Version` argument keeps working. Releases before this one have no version
+- **Script version**: `-ShowVersion` parameter to print the installed Bolt version
+  - `.\bolt.ps1 -ShowVersion` prints `Bolt <version>`; a checkout prints `Bolt 0.0.0-dev`
+  - The release workflow stamps the tag's version into the packaged `bolt.ps1` (`.scripts/release/Set-ScriptVersion.ps1`), accepting only a plain semantic version
+  - Named `-ShowVersion`, not `-Version`, so a task's own `-Version` argument still works
+  - Releases up to 0.14.0 do not report a version
 
 ### Changed
-- **Module builder**: there is now a single `New-BoltModule.ps1` (repo root). `infra/New-BoltModule.ps1` is gone; CI, the release build and the tests run the root script, which is also the one in the release zip. It looks for `bolt.ps1` next to itself, then in its parent folder. Commands are unchanged: `pwsh New-BoltModule.ps1 -Install` works in an extracted release and in a clone
+- **Module builder**: a single `New-BoltModule.ps1` at the repo root replaces two copies that had drifted apart
+  - `infra/New-BoltModule.ps1` is removed; CI, the release build and the tests run the root script, which is also the copy in the release zip
+  - Looks for `bolt.ps1` next to itself, then in its parent folder
+  - Commands are unchanged: `pwsh New-BoltModule.ps1 -Install` works in an extracted release and in a clone
 
 ### Fixed
-- **Module install**: `New-BoltModule.ps1 -Install` now finds `bolt.ps1` before removing an existing install, so a failed lookup no longer leaves a working module deleted. The permission-error handling when probing module paths, which only the CI copy had, now ships in the `New-BoltModule.ps1` that users run
+- **Module install**: a failed `bolt.ps1` lookup no longer deletes a working install
+  - `New-BoltModule.ps1 -Install` now finds `bolt.ps1` before removing an existing module directory
+  - Permission errors while probing module paths are ignored; only the CI copy handled this, and it is now in the script users run
 
 ## [0.14.0] - 2026-12-06
 

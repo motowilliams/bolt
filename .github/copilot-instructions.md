@@ -1105,7 +1105,7 @@ This project includes a release workflow at `.github/workflows/release.yml`:
   - Production releases: `v1.0.0`, `v2.1.3`, etc.
   - Pre-releases: `v1.0.0-beta`, `v2.0.0-rc1`, etc.
 - **Platform**: Ubuntu (Linux) only for consistent release builds
-- **Pipeline**: Version extraction → Changelog validation → Module building → Manifest generation → Documentation bundling → Archive creation → GitHub release
+- **Pipeline**: Version extraction → Changelog validation → Module building → Manifest generation → Documentation bundling → Version stamping → Archive creation → GitHub release
 - **Permissions**: `contents: write` (required for creating GitHub releases)
 - **Release Assets**: Module zip and SHA256 checksum
 
@@ -1704,6 +1704,7 @@ Add a **`### Technical Notes`** subsection within relevant changelog entries to 
 # Common tasks
 .\bolt.ps1 -ListTasks              # List all available tasks
 .\bolt.ps1 -Help                   # Same as -ListTasks
+.\bolt.ps1 -ShowVersion            # Print the Bolt version (a checkout prints 0.0.0-dev)
 .\bolt.ps1 build                   # Full pipeline (format → lint → build)
 .\bolt.ps1 build -Outline          # Preview execution plan (no execution)
 .\bolt.ps1 build -Only             # Build only (skip format/lint)

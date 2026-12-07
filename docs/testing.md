@@ -26,6 +26,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Skipped when no POSIX `sh` is available
   - Tag: `Core`, `InstallScript`
 
+- **`tests/New-BoltModule.Tests.ps1`** - module builder (`New-BoltModule.ps1`) tests
+  - Install and uninstall, plus the layouts it runs from: a release folder (`bolt.ps1` next to it), a subfolder (`bolt.ps1` in the parent) and a clone
+  - Fails if a second copy of the script is tracked, and checks a failed `bolt.ps1` lookup leaves an existing install untouched
+  - Tag: `Core`
+
 - **`tests/Version.Tests.ps1`** - script version tests
   - `bolt.ps1 -ShowVersion`, and `.scripts/release/Set-ScriptVersion.ps1`: stamps the version, refuses anything that is not a plain semantic version, fails without a placeholder, leaves the file unchanged on failure, and that `release.yml` runs it between the module build and the archive
   - Tag: `Core`, `Release`, `Version`

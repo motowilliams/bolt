@@ -40,6 +40,12 @@ The workflow uses a **matrix strategy** to test on multiple platforms:
 ```
 Retrieves the repository code at the commit being tested.
 
+#### Lint install.sh (Ubuntu)
+```bash
+shellcheck install.sh
+```
+Runs only on the Linux runner (`if: runner.os == 'Linux'`). `install.sh` is the shell installer that curl and wget users get from `bolt.motowilliams.com`; a shellcheck finding fails the build.
+
 #### PowerShell Version Check
 ```powershell
 Write-Host "PowerShell Version: $($PSVersionTable.PSVersion)"
@@ -195,6 +201,10 @@ Tests use tags for targeted execution:
 |----------|---------|--------------|
 | `tests/bolt.Tests.ps1` | Core Bolt orchestration | None |
 | `tests/security/*.Tests.ps1` | Security validation | None |
+| `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
+| `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH) | POSIX `sh` (skipped when absent) |
+| `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |
+| `tests/New-BoltModule.Tests.ps1` | Module builder: install layouts, uninstall | None |
 | `packages/.build-bicep/tests/Tasks.Tests.ps1` | Bicep task validation | Bicep CLI |
 | `packages/.build-bicep/tests/Integration.Tests.ps1` | End-to-end integration | Bicep CLI |
 | `tests/fixtures/*.ps1` | Mock tasks for testing | None |

@@ -141,10 +141,22 @@ $docFiles = @(
 Also includes:
 - `bolt.settings.schema.json` - JSON schema for configuration
 - `bolt.settings.example.json` - Example configuration file
+- `Download.ps1` and `Download-Starter.ps1` - release download scripts
+- `New-BoltModule.ps1` - the module builder users run (`pwsh New-BoltModule.ps1 -Install`); it is the same file CI and this workflow run
 
 **Note**: Starter packages (e.g., `packages/.build-bicep`) are **excluded** from releases.
 
-### 7. Release Archive Creation
+### 7. Version Stamping
+
+```powershell
+& .scripts/release/Set-ScriptVersion.ps1 -Version $VERSION
+```
+
+Replaces the placeholder line `$script:BoltVersion = '0.0.0-dev'` in the staged `release/Bolt/bolt.ps1` with the release version, so `bolt.ps1 -ShowVersion` reports it. The source in git keeps the placeholder.
+
+The version comes from the tag name and is written into script source, so only a plain semantic version (`1.2.3`, `1.2.3-beta.1`) is accepted. The step fails, leaving the file unchanged, on any other version, a missing file, or a file without exactly one placeholder line.
+
+### 8. Release Archive Creation
 
 ```powershell
 Compress-Archive -Path $moduleDir -DestinationPath $zipPath -Force
@@ -160,7 +172,7 @@ $hash = Get-FileHash -Path $zipPath -Algorithm SHA256
 
 Creates `Bolt-{version}.zip.sha256` for verification.
 
-### 8. Starter Package Archive Creation
+### 9. Starter Package Archive Creation
 
 ```powershell
 & .scripts/release/Build-PackageArchives.ps1 `
@@ -187,7 +199,7 @@ Discovers and builds archives for all starter packages following the convention:
 **Current Packages**:
 - `bolt-starter-bicep-{version}.zip` - Bicep IaC tasks (format, lint, build)
 
-### 9. Release Notes Extraction
+### 10. Release Notes Extraction
 
 ```powershell
 $pattern = "(?s)## \[$version\].*?(?=## \[|\z)"
@@ -200,7 +212,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 
 **Fallback**: If extraction fails, links to full CHANGELOG.md.
 
-### 10. GitHub Release Creation
+### 11. GitHub Release Creation
 
 ```yaml
 - uses: softprops/action-gh-release@v2
@@ -314,6 +326,16 @@ unzip -l ./test-release/bolt-starter-bicep-0.1.0.zip
 $hash = Get-FileHash -Path "./test-release/bolt-starter-bicep-0.1.0.zip" -Algorithm SHA256
 Get-Content "./test-release/bolt-starter-bicep-0.1.0.zip.sha256"
 ```
+
+### 6. Test Version Stamping
+
+```powershell
+Copy-Item bolt.ps1 ./test-release/bolt-stamp-test.ps1
+& .scripts/release/Set-ScriptVersion.ps1 -Path ./test-release/bolt-stamp-test.ps1 -Version "0.1.0"
+pwsh -File ./test-release/bolt-stamp-test.ps1 -ShowVersion   # Bolt 0.1.0
+```
+
+Verifies the stamper replaces the placeholder and that the stamped script reports the version.
 
 ## Performance
 
