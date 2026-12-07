@@ -105,6 +105,43 @@ Describe "install.ps1" -Tag "Core", "Installer" {
         }
     }
 
+    Context "Enabling tab completion" {
+        # bolt.ps1 registers its task-name completer when it runs, so running it once in the
+        # caller's session turns completion on without a restart. A stand-in bolt.ps1 that
+        # leaves a marker shows the installer ran it.
+        It "runs the installed bolt.ps1 once, so completion is active in this session" {
+            $stub = Join-Path -Path $script:TempRoot -ChildPath "marker_$(Get-Random)"
+            New-Item -ItemType Directory -Path (Join-Path -Path $stub -ChildPath 'Bolt') -Force | Out-Null
+            Set-Content -Path (Join-Path -Path $stub -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1') -Value 'Add-Content -Path (Join-Path -Path $PWD -ChildPath "ran.txt") -Value "$args"'
+            $zip = Join-Path -Path $script:TempRoot -ChildPath "marker_$(Get-Random).zip"
+            Compress-Archive -Path (Join-Path -Path $stub -ChildPath 'Bolt') -DestinationPath $zip
+            $sha = "$zip.sha256"
+            Set-Content -Path $sha -Value "$((Get-FileHash -Path $zip -Algorithm SHA256).Hash)  x.zip"
+            $global:BoltInstallTestState.Zip = $zip
+            $global:BoltInstallTestState.Sha = $sha
+
+            & $script:InstallScript *> $null
+
+            @(Get-Content -Path (Join-Path -Path $script:WorkDir -ChildPath 'ran.txt')).Count | Should -Be 1
+        }
+
+        It "still installs when bolt.ps1 fails to run" {
+            $stub = Join-Path -Path $script:TempRoot -ChildPath "broken_$(Get-Random)"
+            New-Item -ItemType Directory -Path (Join-Path -Path $stub -ChildPath 'Bolt') -Force | Out-Null
+            Set-Content -Path (Join-Path -Path $stub -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1') -Value 'throw "boom"'
+            $zip = Join-Path -Path $script:TempRoot -ChildPath "broken_$(Get-Random).zip"
+            Compress-Archive -Path (Join-Path -Path $stub -ChildPath 'Bolt') -DestinationPath $zip
+            $sha = "$zip.sha256"
+            Set-Content -Path $sha -Value "$((Get-FileHash -Path $zip -Algorithm SHA256).Hash)  x.zip"
+            $global:BoltInstallTestState.Zip = $zip
+            $global:BoltInstallTestState.Sha = $sha
+
+            { & $script:InstallScript *> $null } | Should -Not -Throw
+
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+        }
+    }
+
     Context "Offering a .build directory" {
         It "asks once when there is no .build directory" {
             & $script:InstallScript *> $null

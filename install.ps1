@@ -115,6 +115,14 @@ try {
 
     Write-Banner -Color Green "✓ Installed bolt.ps1 ($($release.name)) to: $boltPath"
 
+    # bolt.ps1 registers its task-name completer when it runs, in the caller's session.
+    # Running it once here turns Tab completion on without a restart. This is best effort.
+    try {
+        & $boltPath -ListTasks *> $null
+    } catch {
+        Write-Verbose "Could not enable tab completion: $_"
+    }
+
     # Offer a starter task directory. Skip the question when .build exists, and treat
     # no answer (or no terminal to ask on) as no.
     $buildPath = Join-Path -Path $PWD -ChildPath ".build"

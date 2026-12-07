@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Shared Modules**: `*.psm1` files in a task directory are automatically imported before each task runs
-- **`install.ps1`**: puts `bolt.ps1` from the latest stable release in the current directory and, if there is no `.build` directory, offers to create one with a sample `build` task. Declining, or having no terminal to ask on, skips that, so it works from CI and `curl | sh`. Verifies the SHA256 checksum and stops on any failure. `Download.ps1` remains for picking an older release
+- **`install.ps1`**: puts `bolt.ps1` from the latest stable release in the current directory and, if there is no `.build` directory, offers to create one with a sample `build` task. Declining, or having no terminal to ask on, skips that, so it works from CI and `curl | sh`. Runs `bolt.ps1` once so tab completion is active in the current session. Verifies the SHA256 checksum and stops on any failure. `Download.ps1` remains for picking an older release
 - **`install.sh`**: shell installer for curl/wget users. It checks that PowerShell 7 (`pwsh`) is installed, then runs `install.ps1` through it
 - **Short install URL**: `irm https://bolt.motowilliams.com | iex` (PowerShell) or `curl -fsSL https://bolt.motowilliams.com | sh` (Linux/macOS). A Cloudflare Worker (`worker/`) serves `install.ps1` or `install.sh` by User-Agent; browsers get the docs
 - **Documentation site**: Docs are now published at https://bolt.motowilliams.com/ (GitHub Pages, custom domain)
@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.13.1] - 2026-02-04
 
 ### Fixed
+- **Tab completion message**: `-NewTask` no longer tells you to restart PowerShell. The completer re-reads the task directory on every Tab, so running `.\bolt.ps1` once in the session is enough
 - **Download Scripts**: Improved release filtering and sorting logic in `Download.ps1` and `Download-Starter.ps1`
   - Enhanced semantic version sorting with proper handling of major.minor.patch versioning
   - Fixed type mixing in sort values (numeric vs string) for more predictable sorting behavior
