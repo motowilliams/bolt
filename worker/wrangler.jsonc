@@ -1,0 +1,12 @@
+{
+  // Serves the right Bolt installer to PowerShell, curl and wget at bolt.motowilliams.com.
+  // Deployed by .github/workflows/worker.yml. No account id here: the repo is public,
+  // and wrangler-action takes the account from the API token.
+  "name": "bolt-install",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "bolt.motowilliams.com/*", "zone_name": "motowilliams.com" }
+  ]
+}

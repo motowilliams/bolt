@@ -1,0 +1,10 @@
+{
+  "name": "bolt-install-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that serves the right Bolt installer to PowerShell, curl and wget clients",
+  "scripts": {
+    "test": "node --test"
+  }
+}
