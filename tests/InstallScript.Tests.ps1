@@ -122,7 +122,7 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
             $r.ExitCode | Should -Be 3
         }
 
-        # The installer asks nothing, so a pipe on stdin and no terminal (CI, containers) is fine
+        # The installer treats having no one to ask as "no", so a pipe on stdin and no terminal (CI, containers) is fine
         It "runs without a terminal" {
             $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
             $r.ExitCode | Should -Be 0

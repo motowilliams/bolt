@@ -1,9 +1,12 @@
 #Requires -Version 7.0
 
 # Tests for install.ps1, the PowerShell installer served at bolt.motowilliams.com.
-# It installs the latest stable release without asking anything, so it works under
-# `irm ... | iex` and `curl ... | sh` with no terminal. GitHub is faked: the release
-# lookup and the downloads are mocked, and a real zip with a real checksum is built.
+# It puts bolt.ps1 from the latest stable release in the current directory, then offers
+# to create a .build directory with a sample task. Declining, or having no terminal to
+# answer on, is fine, so it works under `irm ... | iex` and `curl ... | sh`.
+# GitHub is faked: the release lookup and the downloads are mocked, and a real zip with a
+# real checksum is built. The zip holds the real bolt.ps1, so the sample-task test runs
+# Bolt's own -NewTask.
 
 BeforeAll {
     $script:ProjectRoot = Split-Path -Path $PSScriptRoot -Parent
@@ -11,10 +14,11 @@ BeforeAll {
     $script:TempRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "BoltInstallPsTests_$(Get-Random)"
     New-Item -ItemType Directory -Path $script:TempRoot -Force | Out-Null
 
-    # A release archive: Bolt/bolt.ps1, plus its .sha256 file
+    # A release archive: Bolt/bolt.ps1 (the real one) and another file, plus its .sha256 file
     $stage = Join-Path -Path $script:TempRoot -ChildPath 'stage'
     New-Item -ItemType Directory -Path (Join-Path -Path $stage -ChildPath 'Bolt') -Force | Out-Null
-    Set-Content -Path (Join-Path -Path $stage -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1') -Value '# fake bolt'
+    Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1') -Destination (Join-Path -Path $stage -ChildPath 'Bolt')
+    Set-Content -Path (Join-Path -Path $stage -ChildPath 'Bolt' | Join-Path -ChildPath 'New-BoltModule.ps1') -Value '# fake module builder'
     $script:ZipPath = Join-Path -Path $script:TempRoot -ChildPath 'Bolt-v9.9.9.zip'
     Compress-Archive -Path (Join-Path -Path $stage -ChildPath 'Bolt') -DestinationPath $script:ZipPath
     $hash = (Get-FileHash -Path $script:ZipPath -Algorithm SHA256).Hash
@@ -47,7 +51,7 @@ AfterAll {
 Describe "install.ps1" -Tag "Core", "Installer" {
 
     BeforeEach {
-        # Each test runs in its own empty working directory, because the installer extracts into it
+        # Each test runs in its own empty working directory, because the installer writes into it
         $script:WorkDir = Join-Path -Path $script:TempRoot -ChildPath "work_$(Get-Random)"
         New-Item -ItemType Directory -Path $script:WorkDir -Force | Out-Null
         Push-Location -Path $script:WorkDir
@@ -58,6 +62,7 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             Release = New-FakeRelease
             Sha     = $script:ShaGood
             Zip     = $script:ZipPath
+            Answer  = ''
         }
 
         Mock Invoke-RestMethod { $global:BoltInstallTestState.Release }
@@ -68,25 +73,26 @@ Describe "install.ps1" -Tag "Core", "Installer" {
                 Copy-Item -Path $global:BoltInstallTestState.Zip -Destination $OutFile
             }
         }
-        Mock Read-Host { throw 'install.ps1 must not prompt' }
+        Mock Read-Host { $global:BoltInstallTestState.Answer }
     }
 
     AfterEach {
         Pop-Location
     }
 
-    Context "Installing the latest release" {
-        It "asks GitHub for the latest release and never prompts" {
+    Context "Installing bolt.ps1" {
+        It "asks GitHub for the latest release" {
             & $script:InstallScript *> $null
 
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Uri -like '*/releases/latest' }
-            Should -Invoke Read-Host -Times 0 -Exactly
         }
 
-        It "extracts the release into a Bolt directory" {
+        It "puts bolt.ps1 in the current directory and nothing else from the archive" {
             & $script:InstallScript *> $null
 
-            Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Should -Not -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'New-BoltModule.ps1' | Should -Not -Exist
         }
 
         It "removes its temporary files" {
@@ -99,21 +105,70 @@ Describe "install.ps1" -Tag "Core", "Installer" {
         }
     }
 
+    Context "Offering a .build directory" {
+        It "asks once when there is no .build directory" {
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 1 -Exactly
+        }
+
+        It "creates .build with a sample build task when the answer is '<_>'" -ForEach @('y', 'Y', 'yes') {
+            $global:BoltInstallTestState.Answer = $_
+
+            & $script:InstallScript *> $null
+
+            $task = Join-Path -Path $script:WorkDir -ChildPath '.build' | Join-Path -ChildPath 'Invoke-Build.ps1'
+            $task | Should -Exist
+            Get-Content -Path $task -Raw | Should -Match '# TASK: build'
+        }
+
+        It "creates nothing when the answer is '<_>'" -ForEach @('n', 'no', 'maybe', '') {
+            $global:BoltInstallTestState.Answer = $_
+
+            & $script:InstallScript *> $null
+
+            Join-Path -Path $script:WorkDir -ChildPath '.build' | Should -Not -Exist
+        }
+
+        It "installs anyway and creates nothing when there is no terminal to ask on" {
+            Mock Read-Host { throw 'no terminal' }
+
+            { & $script:InstallScript *> $null } | Should -Not -Throw
+
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath '.build' | Should -Not -Exist
+        }
+
+        It "does not ask and leaves it alone when .build already exists" {
+            $existing = Join-Path -Path $script:WorkDir -ChildPath '.build'
+            New-Item -ItemType Directory -Path $existing | Out-Null
+            Set-Content -Path (Join-Path -Path $existing -ChildPath 'Invoke-Mine.ps1') -Value '# mine'
+
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 0 -Exactly
+            @(Get-ChildItem -Path $existing).Name | Should -Be @('Invoke-Mine.ps1')
+        }
+    }
+
     Context "Refusing to install" {
-        It "fails and extracts nothing when the checksum does not match" {
+        It "fails and installs nothing when the checksum does not match" {
             $global:BoltInstallTestState.Sha = $script:ShaBad
 
             { & $script:InstallScript *> $null } | Should -Throw '*checksum*'
 
-            Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Should -Not -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Not -Exist
+            Should -Invoke Read-Host -Times 0 -Exactly
         }
 
-        It "fails before downloading when a Bolt directory already exists" {
-            New-Item -ItemType Directory -Path (Join-Path -Path $script:WorkDir -ChildPath 'Bolt') | Out-Null
+        It "fails before downloading, and keeps the file, when bolt.ps1 already exists" {
+            $existing = Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1'
+            Set-Content -Path $existing -Value '# mine'
 
             { & $script:InstallScript *> $null } | Should -Throw '*already exists*'
 
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
+            Get-Content -Path $existing -Raw | Should -Match '# mine'
         }
 
         It "fails when the release has no checksum file" {
@@ -121,13 +176,27 @@ Describe "install.ps1" -Tag "Core", "Installer" {
 
             { & $script:InstallScript *> $null } | Should -Throw '*checksum*'
 
-            Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Should -Not -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Not -Exist
         }
 
         It "fails when the release has no zip file" {
             $global:BoltInstallTestState.Release = New-FakeRelease -NoZip
 
             { & $script:InstallScript *> $null } | Should -Throw '*zip*'
+        }
+
+        It "fails when the archive has no bolt.ps1" {
+            $empty = Join-Path -Path $script:TempRoot -ChildPath "empty_$(Get-Random)"
+            New-Item -ItemType Directory -Path (Join-Path -Path $empty -ChildPath 'Bolt') -Force | Out-Null
+            Set-Content -Path (Join-Path -Path $empty -ChildPath 'Bolt' | Join-Path -ChildPath 'other.txt') -Value 'x'
+            $zip = Join-Path -Path $script:TempRoot -ChildPath "empty_$(Get-Random).zip"
+            Compress-Archive -Path (Join-Path -Path $empty -ChildPath 'Bolt') -DestinationPath $zip
+            $sha = "$zip.sha256"
+            Set-Content -Path $sha -Value "$((Get-FileHash -Path $zip -Algorithm SHA256).Hash)  x.zip"
+            $global:BoltInstallTestState.Zip = $zip
+            $global:BoltInstallTestState.Sha = $sha
+
+            { & $script:InstallScript *> $null } | Should -Throw '*bolt.ps1*'
         }
 
         It "fails with a clear message when GitHub cannot be reached" {

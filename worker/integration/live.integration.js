@@ -18,7 +18,7 @@ const BASE = (process.env.BOLT_URL ?? 'https://bolt.motowilliams.com').replace(/
 const IS_PRODUCTION = BASE === 'https://bolt.motowilliams.com';
 
 // Short, stable phrases from the first lines of each served file
-const PS1_MARKER = 'Bolt installer: installs the latest stable release';
+const PS1_MARKER = 'Bolt installer: puts bolt.ps1';
 const SH_MARKER = 'Bolt installer for curl and wget users';
 const DOCS_MARKER = '<title>';
 

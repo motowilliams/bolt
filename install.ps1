@@ -1,11 +1,13 @@
 # ==============================================================================
-# Bolt installer: installs the latest stable release into .\Bolt
+# Bolt installer: puts bolt.ps1 from the latest stable release in this directory
 # ==============================================================================
 #   irm https://bolt.motowilliams.com | iex
 #
-# It asks nothing, so it also works from CI and from `curl ... | sh`
-# (install.sh runs it through pwsh). To pick an older release, use Download.ps1,
-# which lists every release and prompts.
+# If there is no .build directory, it offers to create one with a sample task.
+# Not answering, or having no terminal, skips that, so it also works from CI and
+# from `curl ... | sh` (install.sh runs it through pwsh). To pick an older release,
+# or to get the whole release package, use Download.ps1, which lists every
+# release and prompts.
 #
 # CODING STANDARD EXCEPTION - REMOTE EXECUTION
 # ------------------------------------------------------------------------------
@@ -33,10 +35,10 @@ function Write-Banner {
 }
 
 # Refuse early, before downloading anything
-$extractPath = Join-Path -Path $PWD -ChildPath "Bolt"
+$boltPath = Join-Path -Path $PWD -ChildPath "bolt.ps1"
 
-if (Test-Path -Path $extractPath) {
-    throw "Directory '$extractPath' already exists. Remove it or run this script from a different location."
+if (Test-Path -Path $boltPath) {
+    throw "'$boltPath' already exists. Remove it or run this script from a different directory."
 }
 
 # GitHub's "latest" is the newest release that is neither a draft nor a prerelease
@@ -96,18 +98,50 @@ try {
 
     Write-Banner -Color Green "✓ SHA256 checksum validated"
 
-    Write-Host "`nExtracting to the current directory..." -ForegroundColor Cyan
+    # Unpack in the temp directory and take only bolt.ps1: it runs on its own
+    Write-Host "`nExtracting bolt.ps1..." -ForegroundColor Cyan
+    $unpackPath = Join-Path -Path $tempDir -ChildPath "unpacked"
     try {
-        Expand-Archive -Path $zipPath -DestinationPath $PWD -ErrorAction Stop
+        Expand-Archive -Path $zipPath -DestinationPath $unpackPath -ErrorAction Stop
     } catch {
         throw "Failed to extract the archive: $_"
     }
 
-    Write-Banner -Color Green "✓ Installed $($release.name) to: $extractPath"
-    Write-Host "`nNext steps:" -ForegroundColor Cyan
-    Write-Host "  1. cd Bolt" -ForegroundColor White
-    Write-Host "  2. .\New-BoltModule.ps1 -Install" -ForegroundColor White
-    Write-Host ""
+    $boltSource = Get-ChildItem -Path $unpackPath -Filter "bolt.ps1" -Recurse -File | Select-Object -First 1
+    if (-not $boltSource) {
+        throw "bolt.ps1 was not found in $($zipAsset.name)"
+    }
+    Copy-Item -Path $boltSource.FullName -Destination $boltPath -ErrorAction Stop
+
+    Write-Banner -Color Green "✓ Installed bolt.ps1 ($($release.name)) to: $boltPath"
+
+    # Offer a starter task directory. Skip the question when .build exists, and treat
+    # no answer (or no terminal to ask on) as no.
+    $buildPath = Join-Path -Path $PWD -ChildPath ".build"
+    $createdTask = $false
+    if (Test-Path -Path $buildPath) {
+        Write-Host "`nFound .build; leaving it as it is." -ForegroundColor Cyan
+    } else {
+        try {
+            $answer = Read-Host -Prompt "`nThere is no .build directory here. Create one with a sample 'build' task? (y/N)"
+        } catch {
+            $answer = ""
+        }
+
+        if ("$answer".Trim() -match "^(y|yes)$") {
+            & $boltPath -NewTask build
+            $createdTask = $true
+        } else {
+            Write-Host "Skipped. Run '.\bolt.ps1 -NewTask build' whenever you want a task." -ForegroundColor Gray
+        }
+    }
+
+    # -NewTask prints its own next steps
+    if (-not $createdTask) {
+        Write-Host "`nNext steps:" -ForegroundColor Cyan
+        Write-Host "  .\bolt.ps1 -ListTasks    List your tasks" -ForegroundColor White
+        Write-Host ""
+    }
 } finally {
     if (Test-Path -Path $tempDir) {
         try {
