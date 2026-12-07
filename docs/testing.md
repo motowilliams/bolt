@@ -22,9 +22,19 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/InstallScript.Tests.ps1`** - `install.sh` tests
   - Runs the script with a fake `pwsh` on PATH
-  - Covers PowerShell missing, the download URL, reconnecting stdin to the terminal, and exit codes
+  - Covers PowerShell missing, the download URL, running without a terminal, and exit codes
   - Skipped when no POSIX `sh` is available
   - Tag: `Core`, `InstallScript`
+
+- **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
+  - Mocks GitHub's release lookup and downloads, and uses a real zip with a real checksum
+  - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
+  - Tag: `Core`, `Installer`
+
+- **`worker/test/`** and **`worker/integration/`** - the installer-routing Worker (Node, no dependencies)
+  - `npm test` in `worker/` runs the unit tests with `fetch` mocked: routing by User-Agent, pass-through, upstream failure
+  - `npm run test:integration` calls the live site (`BOLT_URL` overrides the address) with the header sets that PowerShell, curl, wget, Chrome, Firefox and Safari send, and checks each gets `install.ps1`, `install.sh` or the docs. It also checks the HTTP-to-HTTPS redirect and the old `github.io` redirect
+  - The Worker workflow runs the integration tests after every deploy. They are not part of `npm test`, because they need the network and a deployed Worker
 
 - **`tests/SettingsSchema.Tests.ps1`** - Settings schema validation tests
   - `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable` against `bolt.settings.schema.json`

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Cloudflare Worker that serves the right Bolt installer to PowerShell, curl and wget clients",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test integration/live.integration.js"
   }
 }

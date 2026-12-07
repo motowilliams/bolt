@@ -30,14 +30,16 @@ Bolt is a self-contained PowerShell build system inspired by PSake, Make, and Ra
 ## Quick start
 
 ```powershell
-# Download and extract
-irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex
+# Install the latest release into .\Bolt
+irm https://bolt.motowilliams.com | iex
 
 # Run your first build
 .\bolt.ps1 build
 ```
 
-On Linux or macOS, download the latest release from [GitHub Releases](https://github.com/motowilliams/bolt/releases), extract it, and run `pwsh bolt.ps1 build`.
+On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` does the same. Or download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases), extract it, and run `pwsh bolt.ps1 build`.
+
+To pick another version, run `Download.ps1`, which lists every release: `irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex`. If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
 ```powershell
 .\bolt.ps1 -Help             # list available tasks

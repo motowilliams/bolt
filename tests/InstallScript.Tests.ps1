@@ -16,16 +16,13 @@ BeforeAll {
     $script:TempRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "BoltInstallTests_$(Get-Random)"
     $script:OriginalPath = $env:PATH
 
-    # Runs install.sh with PATH limited to $PathDirs. stdin is a pipe (as under
-    # `curl | sh`), and BOLT_TTY points at $TtyFile so no real terminal is used.
+    # Runs install.sh with PATH limited to $PathDirs. stdin is a pipe, as under `curl | sh`.
     function Invoke-InstallScript {
         param(
-            [string[]]$PathDirs,
-            [string]$TtyFile
+            [string[]]$PathDirs
         )
 
         $env:PATH = $PathDirs -join [System.IO.Path]::PathSeparator
-        $env:BOLT_TTY = $TtyFile
         Remove-Item -Path $script:FakeLog -Force -ErrorAction SilentlyContinue
         try {
             $output = '' | & $script:ShPath $script:InstallScript 2>&1
@@ -35,7 +32,6 @@ BeforeAll {
             }
         } finally {
             $env:PATH = $script:OriginalPath
-            Remove-Item Env:\BOLT_TTY -ErrorAction SilentlyContinue
         }
     }
 
@@ -65,10 +61,6 @@ exit "${FAKE_PWSH_EXIT:-0}"
     if (-not $IsWindows) {
         chmod +x $fakePath
     }
-
-    # A readable stand-in for /dev/tty
-    $script:TtyFile = Join-Path -Path $script:TempRoot -ChildPath 'tty.txt'
-    [System.IO.File]::WriteAllText($script:TtyFile, "typed-by-user`n")
 }
 
 AfterAll {
@@ -88,7 +80,7 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
 
     Context "when PowerShell is not installed" {
         It "exits 1 and says PowerShell 7 is required" {
-            $r = Invoke-InstallScript -PathDirs @($script:EmptyDir) -TtyFile $script:TtyFile
+            $r = Invoke-InstallScript -PathDirs @($script:EmptyDir)
             $r.ExitCode | Should -Be 1
             $r.Output | Should -Match 'PowerShell 7'
             $r.Output | Should -Match 'https://'
@@ -101,7 +93,7 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
         }
 
         It "runs the PowerShell installer through pwsh" {
-            $r = Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $script:TtyFile
+            $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
             $r.ExitCode | Should -Be 0
             $log = Get-Content -Path $script:FakeLog -Raw
             $log | Should -Match 'arg=-NoProfile'
@@ -110,37 +102,31 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
         }
 
         It "downloads from bolt.motowilliams.com by default" {
-            Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $script:TtyFile | Out-Null
+            Invoke-InstallScript -PathDirs @($script:FakeDir) | Out-Null
             Get-Content -Path $script:FakeLog -Raw | Should -Match 'url=https://bolt\.motowilliams\.com\r?\n'
         }
 
         It "honours BOLT_INSTALL_URL" {
-            $env:BOLT_INSTALL_URL = 'https://example.test/Download.ps1'
+            $env:BOLT_INSTALL_URL = 'https://example.test/install.ps1'
             try {
-                Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $script:TtyFile | Out-Null
+                Invoke-InstallScript -PathDirs @($script:FakeDir) | Out-Null
             } finally {
                 Remove-Item Env:\BOLT_INSTALL_URL -ErrorAction SilentlyContinue
             }
-            Get-Content -Path $script:FakeLog -Raw | Should -Match 'url=https://example\.test/Download\.ps1'
-        }
-
-        It "reconnects pwsh to the terminal when stdin is a pipe" {
-            Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $script:TtyFile | Out-Null
-            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin=typed-by-user'
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'url=https://example\.test/install\.ps1'
         }
 
         It "passes pwsh's exit code through" {
             $env:FAKE_PWSH_EXIT = '3'
-            $r = Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $script:TtyFile
+            $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
             $r.ExitCode | Should -Be 3
         }
 
-        It "exits 1 with a clear message when there is no terminal to prompt on" {
-            $missing = Join-Path -Path $script:TempRoot -ChildPath 'no-such-tty'
-            $r = Invoke-InstallScript -PathDirs @($script:FakeDir) -TtyFile $missing
-            $r.ExitCode | Should -Be 1
-            $r.Output | Should -Match 'terminal'
-            Test-Path -Path $script:FakeLog | Should -BeFalse
+        # The installer asks nothing, so a pipe on stdin and no terminal (CI, containers) is fine
+        It "runs without a terminal" {
+            $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
+            $r.ExitCode | Should -Be 0
+            Test-Path -Path $script:FakeLog | Should -BeTrue
         }
     }
 }

@@ -28,8 +28,8 @@ A self-contained, **cross-platform** PowerShell build system with automatic task
 ### Try it in 30 Seconds
 
 ```powershell
-# Download and extract (Windows/PowerShell)
-irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex
+# Install the latest release into .\Bolt (PowerShell 7+)
+irm https://bolt.motowilliams.com | iex
 
 # Run your first build
 .\bolt.ps1 build
@@ -37,7 +37,9 @@ irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex
 
 **That's it!** Bolt automatically discovers tasks in `.build/` and runs them with dependencies.
 
-**Cross-platform?** Download the latest release from [GitHub Releases](https://github.com/motowilliams/bolt/releases), extract, and run `pwsh bolt.ps1 build` from any platform.
+**Linux or macOS?** With PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` does the same, or download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and run `pwsh bolt.ps1 build`.
+
+**Another version?** `Download.ps1` lists every release and lets you pick one: `irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex`. If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
 ### First Build
 
