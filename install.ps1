@@ -3,10 +3,11 @@
 # ==============================================================================
 #   irm https://bolt.motowilliams.com | iex
 #
-# If there is no .build directory, it offers to create one with a sample task.
-# Not answering, or having no terminal, skips that, so it also works from CI and
-# from `curl ... | sh` (install.sh runs it through pwsh). To pick an older release,
-# or to get the whole release package, download it from GitHub Releases.
+# It asks whether to also save bolt.settings.schema.json (yes unless you say n), and,
+# if there is no .build directory, whether to create one with a sample task (no unless
+# you say y). Not answering, or having no terminal, takes those defaults, so it also
+# works from CI and from `curl ... | sh` (install.sh runs it through pwsh). To pick an older
+# release, or to get the whole release package, download it from GitHub Releases.
 #
 # CODING STANDARD EXCEPTION - REMOTE EXECUTION
 # ------------------------------------------------------------------------------
@@ -115,11 +116,23 @@ try {
     Copy-Item -Path $boltSource.FullName -Destination $boltPath -ErrorAction Stop
 
     # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next
-    # to it. Older releases do not ship one, and a file already here is left alone.
+    # to it, and editors use it for hints. Older releases do not ship one, and a file already
+    # here is left alone. Only an answer of n or no skips it: an empty answer, or no terminal
+    # to ask on (CI, `curl ... | sh`), installs it.
     $schemaPath = Join-Path -Path $PWD -ChildPath "bolt.settings.schema.json"
     $schemaSource = Get-ChildItem -Path $unpackPath -Filter "bolt.settings.schema.json" -Recurse -File | Select-Object -First 1
     if ($schemaSource -and -not (Test-Path -Path $schemaPath)) {
-        Copy-Item -Path $schemaSource.FullName -Destination $schemaPath -ErrorAction Stop
+        try {
+            $schemaAnswer = Read-Host -Prompt "`nAlso save bolt.settings.schema.json here? Bolt uses it to check bolt.settings.json, and editors use it for hints. (Y/n)"
+        } catch {
+            $schemaAnswer = ""
+        }
+
+        if ("$schemaAnswer".Trim() -match "^(n|no)$") {
+            Write-Host "Skipped the schema. Without it, Bolt does not check bolt.settings.json." -ForegroundColor Gray
+        } else {
+            Copy-Item -Path $schemaSource.FullName -Destination $schemaPath -ErrorAction Stop
+        }
     }
 
     Write-Banner -Color Green "OK Installed bolt.ps1 ($($release.name)) to: $boltPath"

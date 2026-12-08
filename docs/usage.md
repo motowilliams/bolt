@@ -351,7 +351,7 @@ exit 0
 | `-ListVariables` | Prints a warning naming each problem, then lists the variables as usual |
 | `-AddVariable` / `-RemoveVariable` | Refuses to write, leaves the file unchanged, and exits with code 1 |
 
-Because `-AddVariable` and `-RemoveVariable` check the file they would write, they also refuse while some other key is already invalid. Fix the named key first, or remove it with `-RemoveVariable`. Running a task does not validate the settings file. `install.ps1` and `New-BoltModule.ps1 -Install` put the schema next to `bolt.ps1` (`install.ps1` keeps a schema file that is already there). If `bolt.settings.schema.json` is not next to `bolt.ps1`, the schema check is skipped, and a settings file with broken JSON syntax is still reported.
+Because `-AddVariable` and `-RemoveVariable` check the file they would write, they also refuse while some other key is already invalid. Fix the named key first, or remove it with `-RemoveVariable`. Running a task does not validate the settings file. `New-BoltModule.ps1 -Install` puts the schema next to `bolt.ps1`. `install.ps1` asks first (Enter means yes, `n` skips it) and keeps a schema file that is already there. If `bolt.settings.schema.json` is not next to `bolt.ps1`, the schema check is skipped, and a settings file with broken JSON syntax is still reported.
 
 To get the same checks in your editor, keep the `"$schema": "./bolt.settings.schema.json"` line from `bolt.settings.example.json` in your settings file.
 

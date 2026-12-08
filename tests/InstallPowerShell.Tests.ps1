@@ -64,6 +64,7 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             Sha     = $script:ShaGood
             Zip     = $script:ZipPath
             Answer  = ''
+            SchemaAnswer = ''
         }
 
         Mock Invoke-RestMethod { $global:BoltInstallTestState.Release }
@@ -74,7 +75,10 @@ Describe "install.ps1" -Tag "Core", "Installer" {
                 Copy-Item -Path $global:BoltInstallTestState.Zip -Destination $OutFile
             }
         }
-        Mock Read-Host { $global:BoltInstallTestState.Answer }
+        # Two questions use Read-Host: the settings schema and the sample task. Tell them apart by prompt.
+        Mock Read-Host {
+            if ("$Prompt" -like '*schema*') { $global:BoltInstallTestState.SchemaAnswer } else { $global:BoltInstallTestState.Answer }
+        }
     }
 
     AfterEach {
@@ -164,11 +168,69 @@ Describe "install.ps1" -Tag "Core", "Installer" {
         }
     }
 
+    Context "Offering the settings schema" {
+        BeforeEach {
+            $script:SchemaFile = Join-Path -Path $script:WorkDir -ChildPath 'bolt.settings.schema.json'
+        }
+
+        It "asks once and installs the schema when the answer is '<_>'" -ForEach @('', 'y', 'Y', 'yes', 'maybe') {
+            $global:BoltInstallTestState.SchemaAnswer = $_
+
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter { "$Prompt" -like '*schema*' }
+            $script:SchemaFile | Should -Exist
+        }
+
+        It "skips the schema but still installs bolt.ps1 when the answer is '<_>'" -ForEach @('n', 'N', 'no', 'No') {
+            $global:BoltInstallTestState.SchemaAnswer = $_
+
+            & $script:InstallScript *> $null
+
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            $script:SchemaFile | Should -Not -Exist
+        }
+
+        It "installs the schema when there is no terminal to ask on" {
+            Mock Read-Host { throw 'no terminal' }
+
+            { & $script:InstallScript *> $null } | Should -Not -Throw
+
+            $script:SchemaFile | Should -Exist
+        }
+
+        It "does not ask when the archive has no schema (older releases)" {
+            $old = Join-Path -Path $script:TempRoot -ChildPath "noschema_$(Get-Random)"
+            New-Item -ItemType Directory -Path (Join-Path -Path $old -ChildPath 'Bolt') -Force | Out-Null
+            Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1') -Destination (Join-Path -Path $old -ChildPath 'Bolt')
+            $zip = Join-Path -Path $script:TempRoot -ChildPath "noschema_$(Get-Random).zip"
+            Compress-Archive -Path (Join-Path -Path $old -ChildPath 'Bolt') -DestinationPath $zip
+            $sha = "$zip.sha256"
+            Set-Content -Path $sha -Value "$((Get-FileHash -Path $zip -Algorithm SHA256).Hash)  x.zip"
+            $global:BoltInstallTestState.Zip = $zip
+            $global:BoltInstallTestState.Sha = $sha
+
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 0 -Exactly -ParameterFilter { "$Prompt" -like '*schema*' }
+            $script:SchemaFile | Should -Not -Exist
+        }
+
+        It "does not ask and keeps the file when a schema is already here" {
+            Set-Content -Path $script:SchemaFile -Value '{ "mine": true }'
+
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 0 -Exactly -ParameterFilter { "$Prompt" -like '*schema*' }
+            (Get-Content -Path $script:SchemaFile -Raw) | Should -Match 'mine'
+        }
+    }
+
     Context "Offering a .build directory" {
         It "asks once when there is no .build directory" {
             & $script:InstallScript *> $null
 
-            Should -Invoke Read-Host -Times 1 -Exactly
+            Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter { "$Prompt" -like '*sample*' }
         }
 
         It "creates .build with a sample build task when the answer is '<_>'" -ForEach @('y', 'Y', 'yes') {
@@ -205,7 +267,7 @@ Describe "install.ps1" -Tag "Core", "Installer" {
 
             & $script:InstallScript *> $null
 
-            Should -Invoke Read-Host -Times 0 -Exactly
+            Should -Invoke Read-Host -Times 0 -Exactly -ParameterFilter { "$Prompt" -like '*sample*' }
             @(Get-ChildItem -Path $existing).Name | Should -Be @('Invoke-Mine.ps1')
         }
     }

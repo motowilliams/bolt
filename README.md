@@ -30,6 +30,7 @@ A self-contained, **cross-platform** PowerShell build system with automatic task
 ```powershell
 # Put bolt.ps1 in this directory (PowerShell 7+).
 # Answer y when it offers to create .build with a sample 'build' task.
+# It also asks whether to save bolt.settings.schema.json (Enter means yes).
 irm https://bolt.motowilliams.com | iex
 
 # Run the sample build task
@@ -38,7 +39,7 @@ irm https://bolt.motowilliams.com | iex
 
 **That's it!** Bolt automatically discovers tasks in `.build/` and runs them with dependencies. If you answered no, create the sample task later with `.\bolt.ps1 -NewTask build`.
 
-**Linux or macOS?** With PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
+**Linux or macOS?** With PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it takes the defaults: it saves the settings schema and skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
 
 **Another version?** Download the release you want from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it. No script picks a release for you (see [ADR 0008](docs/adr/0008-one-scripted-installer.md)). If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
