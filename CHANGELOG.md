@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-07
+
+### Added
+- **Shared agent instructions**: `AGENTS.md` holds the rules for AI coding agents (Claude Code, Cursor, GitHub Copilot) in one place
+  - It covers accuracy, scope, git and pull requests, PowerShell style, how Bolt works, the installers, tests and docs, and how to merge
+  - The git worktree skill moved to `.claude/skills/git-worktree/SKILL.md`, which Claude Code and Cursor read
+  - `.github/copilot-instructions.md` is shorter and points to `AGENTS.md` for the rules
+
 ### Removed
 - **`Download.ps1`**: the release picker is gone; `install.ps1` is the only scripted installer
   - A failed checksum did not stop it: it printed an error, then a success message, and extracted the archive anyway
@@ -979,7 +987,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/motowilliams/bolt/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/motowilliams/bolt/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/motowilliams/bolt/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/motowilliams/bolt/compare/v0.13.0...v0.13.1
