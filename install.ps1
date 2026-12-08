@@ -114,6 +114,14 @@ try {
     }
     Copy-Item -Path $boltSource.FullName -Destination $boltPath -ErrorAction Stop
 
+    # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next
+    # to it. Older releases do not ship one, and a file already here is left alone.
+    $schemaPath = Join-Path -Path $PWD -ChildPath "bolt.settings.schema.json"
+    $schemaSource = Get-ChildItem -Path $unpackPath -Filter "bolt.settings.schema.json" -Recurse -File | Select-Object -First 1
+    if ($schemaSource -and -not (Test-Path -Path $schemaPath)) {
+        Copy-Item -Path $schemaSource.FullName -Destination $schemaPath -ErrorAction Stop
+    }
+
     Write-Banner -Color Green "OK Installed bolt.ps1 ($($release.name)) to: $boltPath"
 
     # bolt.ps1 registers its task-name completer when it runs, in the caller's session.

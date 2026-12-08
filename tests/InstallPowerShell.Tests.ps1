@@ -18,6 +18,7 @@ BeforeAll {
     $stage = Join-Path -Path $script:TempRoot -ChildPath 'stage'
     New-Item -ItemType Directory -Path (Join-Path -Path $stage -ChildPath 'Bolt') -Force | Out-Null
     Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1') -Destination (Join-Path -Path $stage -ChildPath 'Bolt')
+    Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.settings.schema.json') -Destination (Join-Path -Path $stage -ChildPath 'Bolt')
     Set-Content -Path (Join-Path -Path $stage -ChildPath 'Bolt' | Join-Path -ChildPath 'New-BoltModule.ps1') -Value '# fake module builder'
     $script:ZipPath = Join-Path -Path $script:TempRoot -ChildPath 'Bolt-v9.9.9.zip'
     Compress-Archive -Path (Join-Path -Path $stage -ChildPath 'Bolt') -DestinationPath $script:ZipPath
@@ -87,10 +88,12 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Uri -like '*/releases/latest' }
         }
 
-        It "puts bolt.ps1 in the current directory and nothing else from the archive" {
+        # bolt.ps1 only validates settings when the schema is next to it
+        It "puts bolt.ps1 and the settings schema in the current directory and nothing else from the archive" {
             & $script:InstallScript *> $null
 
             Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.settings.schema.json' | Should -Exist
             Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Should -Not -Exist
             Join-Path -Path $script:WorkDir -ChildPath 'New-BoltModule.ps1' | Should -Not -Exist
         }
@@ -102,6 +105,25 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             & $script:InstallScript *> $null
 
             @(Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue).Count | Should -Be $before
+        }
+    }
+
+    Context "Releases without a settings schema" {
+        It "still installs bolt.ps1 when the archive has no schema (older releases)" {
+            $old = Join-Path -Path $script:TempRoot -ChildPath "noschema_$(Get-Random)"
+            New-Item -ItemType Directory -Path (Join-Path -Path $old -ChildPath 'Bolt') -Force | Out-Null
+            Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1') -Destination (Join-Path -Path $old -ChildPath 'Bolt')
+            $zip = Join-Path -Path $script:TempRoot -ChildPath "noschema_$(Get-Random).zip"
+            Compress-Archive -Path (Join-Path -Path $old -ChildPath 'Bolt') -DestinationPath $zip
+            $sha = "$zip.sha256"
+            Set-Content -Path $sha -Value "$((Get-FileHash -Path $zip -Algorithm SHA256).Hash)  x.zip"
+            $global:BoltInstallTestState.Zip = $zip
+            $global:BoltInstallTestState.Sha = $sha
+
+            { & $script:InstallScript *> $null } | Should -Not -Throw
+
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.settings.schema.json' | Should -Not -Exist
         }
     }
 

@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Release zips up to 0.15.0 still contain the script; `Download-Starter.ps1` is unchanged
   - See [ADR 0008](docs/adr/0008-one-scripted-installer.md)
 
+### Fixed
+- **Settings schema in installs**: `install.ps1` and `New-BoltModule.ps1 -Install` now put `bolt.settings.schema.json` next to `bolt.ps1`. Without it, settings validation was skipped silently (#157)
+
 ## [0.15.0] - 2026-12-06
 
 ### Added

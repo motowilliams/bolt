@@ -141,6 +141,13 @@ function Install-BoltModule {
     Copy-Item -Path $boltScriptPath -Destination $boltModulePath -Force
     Write-Host "Copied bolt script to module" -ForegroundColor Gray
 
+    # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next to it
+    $schemaScriptPath = Join-Path -Path $PSScriptRoot -ChildPath "bolt.settings.schema.json"
+    if (Test-Path -Path $schemaScriptPath) {
+        Copy-Item -Path $schemaScriptPath -Destination (Join-Path -Path $userModulePath -ChildPath "bolt.settings.schema.json") -Force
+        Write-Host "Copied settings schema to module" -ForegroundColor Gray
+    }
+
     # Generate module script (.psm1) that wraps bolt.ps1 with upward directory search
     $moduleScriptPath = Join-Path $userModulePath "$moduleName.psm1"
 
