@@ -181,16 +181,6 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             Get-Content -Path $task -Raw | Should -Match '# TASK: build'
         }
 
-        # The installer runs bolt.ps1 once before this, which already turned completion on (#167)
-        It "does not tell the user to run bolt.ps1 again for tab completion after creating the sample task" {
-            $global:BoltInstallTestState.Answer = 'y'
-
-            $out = & $script:InstallScript *>&1 | Out-String
-
-            $out | Should -Match 'Created task file'
-            $out | Should -Not -Match 'enable tab completion'
-        }
-
         It "creates nothing when the answer is '<_>'" -ForEach @('n', 'no', 'maybe', '') {
             $global:BoltInstallTestState.Answer = $_
 

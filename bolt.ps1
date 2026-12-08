@@ -333,15 +333,6 @@ $taskCompleter = {
 
 Register-ArgumentCompleter -CommandName 'bolt.ps1' -ParameterName 'Task' -ScriptBlock $taskCompleter
 
-# Remember that this process has the completer registered, so a later run in the same process
-# (the installer runs bolt.ps1 and then -NewTask) can leave out the "run bolt.ps1 once" hint.
-# The marker is the process id, not a flag: a child process inherits the variable but has its
-# own session and a different id, and its registration is lost when it exits.
-# Keep Register-ArgumentCompleter directly after the script block: the completer tests find
-# the block by that shape.
-$script:CompleterWasRegistered = ($env:BOLT_COMPLETER_PID -eq "$PID")
-$env:BOLT_COMPLETER_PID = "$PID"
-
 #region Security Event Logging
 function Write-SecurityLog {
     <#
@@ -2475,11 +2466,10 @@ exit 0
     Write-Host "  1. Edit $fileName to implement your task logic" -ForegroundColor Gray
     Write-Host "  2. Update the DESCRIPTION and DEPENDS metadata as needed" -ForegroundColor Gray
     Write-Host "  3. Run '.\bolt.ps1 $fullTaskName' to execute your task" -ForegroundColor Gray
-    # Already registered in this process (for example the installer ran bolt.ps1 first): the
-    # completer re-reads the task folder on every Tab, so the new task completes right away.
-    if (-not $script:CompleterWasRegistered) {
-        Write-Host "  4. Run '.\bolt.ps1' once in this session to enable tab completion for the new task" -ForegroundColor Gray
-    }
+    # bolt.ps1 registered the completer at the top of this run, and the completer re-reads the task
+    # folder on every Tab, so the new task completes right away in the shell that ran this. Only a
+    # separate process (pwsh -File bolt.ps1 ...) loses its registration when it exits.
+    Write-Host "  4. Tab completion picks up the new task. If you ran this in a separate pwsh process, run '.\bolt.ps1' once in your own shell first" -ForegroundColor Gray
 
     exit 0
 }

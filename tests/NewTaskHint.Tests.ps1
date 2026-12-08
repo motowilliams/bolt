@@ -1,12 +1,11 @@
-# -NewTask ends with a list of next steps. The last one says to run bolt.ps1 once in the
-# session to turn on tab completion. That is wrong advice when bolt.ps1 already ran in this
-# same PowerShell process, because running it is what registers the completer (the installer
-# does exactly that before it creates the sample task, #167). It is right when the
-# registration is lost: bolt.ps1 ran in a child process that has since exited.
+# -NewTask ends with a list of next steps. Its last step used to say "run bolt.ps1 once in this
+# session to enable tab completion". That was wrong advice in the shell that ran -NewTask:
+# bolt.ps1 registers the completer at the top of every run, before the -NewTask handler, and
+# the completer re-reads the task folder on every Tab (#167). The advice only matters when
+# bolt.ps1 ran in a separate process, which loses its registration when it exits.
 #
 # Each test runs real bolt.ps1 in a child PowerShell, in its own scratch folder with its own
-# copy of bolt.ps1, so no task files land in the repository and the Pester process's own
-# completer state does not matter.
+# copy of bolt.ps1, so no task files land in the repository.
 
 BeforeAll {
     $script:BoltScript = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'bolt.ps1'
@@ -36,42 +35,33 @@ AfterAll {
 
 Describe "-NewTask next steps and tab completion" -Tag "Core" {
 
-    It "still tells you to run bolt.ps1 once when this is the first run in the process" {
+    It "does not tell you that running bolt.ps1 is needed to enable tab completion" {
         $out = Invoke-Driver -Body @'
 Set-Location -Path $PSScriptRoot
 & (Join-Path -Path $PSScriptRoot -ChildPath 'bolt.ps1') -NewTask build *>&1 | Out-String
 '@
 
         $out | Should -Match 'Created task file'
-        $out | Should -Match 'enable tab completion'
+        $out | Should -Not -Match 'in this session to enable tab completion'
     }
 
-    It "leaves out that step when bolt.ps1 already ran in this same process" {
-        # This is the installer's order: -ListTasks first, then -NewTask
+    It "limits the run-bolt.ps1-once advice to a separate pwsh process" {
         $out = Invoke-Driver -Body @'
 Set-Location -Path $PSScriptRoot
-$bolt = Join-Path -Path $PSScriptRoot -ChildPath 'bolt.ps1'
-& $bolt -ListTasks *> $null
-& $bolt -NewTask build *>&1 | Out-String
+& (Join-Path -Path $PSScriptRoot -ChildPath 'bolt.ps1') -NewTask build *>&1 | Out-String
 '@
 
-        $out | Should -Match 'Created task file'
-        $out | Should -Match 'Run ''\.\\bolt\.ps1 build'' to execute your task'
-        $out | Should -Not -Match 'enable tab completion'
+        $out | Should -Match '4\. Tab completion picks up the new task'
+        $out | Should -Match 'separate pwsh process'
     }
 
-    It "keeps that step when bolt.ps1 ran earlier only in a parent process" {
-        # The parent registered a completer, but a child process has its own session, so
-        # the registration is lost when the child exits and the step is still needed.
-        $out = Invoke-Driver -Body @'
-Set-Location -Path $PSScriptRoot
-$bolt = Join-Path -Path $PSScriptRoot -ChildPath 'bolt.ps1'
-& $bolt -ListTasks *> $null
-$pwsh = (Get-Process -Id $PID).Path
-& $pwsh -NoProfile -File $bolt -NewTask build
-'@
+    It "registers the completer before the -NewTask handler runs" {
+        # This is why step 4 cannot be needed in the same process: the registration comes first
+        $text = Get-Content -Path $script:BoltScript -Raw
+        $register = $text.IndexOf("Register-ArgumentCompleter -CommandName 'bolt.ps1'")
+        $handler = $text.IndexOf('Created task file')
 
-        $out | Should -Match 'Created task file'
-        $out | Should -Match 'enable tab completion'
+        $register | Should -BeGreaterThan -1
+        $handler | Should -BeGreaterThan $register
     }
 }
