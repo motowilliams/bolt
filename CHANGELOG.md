@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Settings schema in installs**: `install.ps1` and `New-BoltModule.ps1 -Install` now put `bolt.settings.schema.json` next to `bolt.ps1`. Without it, settings validation was skipped silently (#157)
+- **Redundant tab-completion step**: `-NewTask` no longer tells you to run `.\bolt.ps1` once to turn on tab completion (#167)
+  - `bolt.ps1` registers the completer near the top of the script, before the `-NewTask` handler, so the new task already completes in the shell that ran it
+  - Step 4 now says so, and keeps the advice only for a separate `pwsh` process, which loses its registration when it exits
+  - The installer printed the old step right after it had run `bolt.ps1` to turn completion on
 
 ## [0.15.0] - 2026-12-06
 

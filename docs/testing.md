@@ -40,6 +40,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
   - Tag: `Core`, `Installer`
 
+- **`tests/NewTaskHint.Tests.ps1`** - `-NewTask` next steps
+  - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
+  - Tag: `Core`
+
 - **`worker/test/`** and **`worker/integration/`** - the installer-routing Worker (Node, no dependencies)
   - `npm test` in `worker/` runs the unit tests with `fetch` mocked: routing by User-Agent, pass-through, upstream failure
   - `npm run test:integration` calls the live site (`BOLT_URL` overrides the address) with the header sets that PowerShell, curl, wget, Chrome, Firefox and Safari send, and checks each gets `install.ps1`, `install.sh` or the docs. It also checks the HTTP-to-HTTPS redirect and the old `github.io` redirect

@@ -60,7 +60,7 @@ flowchart TD
     
     G --> H{Directory exists?}
     H -->|No| M[Skip project tasks]
-    H -->|Yes| I[Get-ChildItem *.ps1 files]
+    H -->|Yes| I[Get-ChildItem Invoke-*.ps1 files]
     
     I --> J[Loop through each file]
     J --> K[Read first 20 lines]
@@ -94,11 +94,18 @@ flowchart TD
    Register-ArgumentCompleter -CommandName 'bolt.ps1' -ParameterName 'Task' -ScriptBlock $taskCompleter
    ```
 
+   Registration lasts for the PowerShell session that ran the script. Running `.\bolt.ps1` once is what turns completion on, and the completer re-reads the task folder on every Tab, so tasks you add later complete without a restart. A script run in a child process (`pwsh bolt.ps1 ...`) registers in that process only, and the registration is gone when it exits.
+
+   Registration happens near the top of the script, before `-NewTask` and the other handlers (only `-ShowVersion` exits earlier), so `-NewTask` does not need to tell you to run `.\bolt.ps1` first. Its last next step only advises that for a separate `pwsh` process. Limits:
+
+   - Another runspace (`Start-ThreadJob`, `ForEach-Object -Parallel`) registers in its own runspace, so the parent shell does not get completion from it.
+   - With `-TaskDirectory`, pass it on the line you complete: `.\bolt.ps1 -TaskDirectory tasks <Tab>`.
+
 2. **Discovery Process**  
    When tab completion is triggered:
 
    1. **Extract Context**: Get script directory and check for `-TaskDirectory` parameter
-   2. **Scan Directory**: Look for `*.ps1` files in the task directory (default: `.build/`)
+   2. **Scan Directory**: Look for `Invoke-*.ps1` files in the task directory (default: `.build/`), as task discovery does ([ADR 0007](adr/0007-discover-tasks-by-filename.md))
    3. **Parse Metadata**: Read first 20 lines of each file looking for:
       - `# TASK: taskname` - Primary task name(s)
       - `# DESCRIPTION: description` - Task description (not used in completion)

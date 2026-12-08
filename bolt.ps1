@@ -2466,7 +2466,10 @@ exit 0
     Write-Host "  1. Edit $fileName to implement your task logic" -ForegroundColor Gray
     Write-Host "  2. Update the DESCRIPTION and DEPENDS metadata as needed" -ForegroundColor Gray
     Write-Host "  3. Run '.\bolt.ps1 $fullTaskName' to execute your task" -ForegroundColor Gray
-    Write-Host "  4. Run '.\bolt.ps1' once in this session to enable tab completion for the new task" -ForegroundColor Gray
+    # bolt.ps1 registered the completer at the top of this run, and the completer re-reads the task
+    # folder on every Tab, so the new task completes right away in the shell that ran this. Only a
+    # separate process (pwsh -File bolt.ps1 ...) loses its registration when it exits.
+    Write-Host "  4. Tab completion picks up the new task. If you ran this in a separate pwsh process, run '.\bolt.ps1' once in your own shell first" -ForegroundColor Gray
 
     exit 0
 }
