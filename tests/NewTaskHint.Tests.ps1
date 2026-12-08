@@ -55,13 +55,16 @@ Set-Location -Path $PSScriptRoot
         $out | Should -Match 'separate pwsh process'
     }
 
-    It "registers the completer before the -NewTask handler runs" {
-        # This is why step 4 cannot be needed in the same process: the registration comes first
-        $text = Get-Content -Path $script:BoltScript -Raw
-        $register = $text.IndexOf("Register-ArgumentCompleter -CommandName 'bolt.ps1'")
-        $handler = $text.IndexOf('Created task file')
+    It "completes the new task right after -NewTask in the same process" {
+        # The behavior step 4 relies on: no extra bolt.ps1 run is needed in this shell
+        $out = Invoke-Driver -Body @'
+Set-Location -Path $PSScriptRoot
+$bolt = Join-Path -Path $PSScriptRoot -ChildPath 'bolt.ps1'
+& $bolt -NewTask zebra *> $null
+$matches = (TabExpansion2 -inputScript '.\bolt.ps1 zeb' -cursorColumn 14).CompletionMatches
+"COMPLETED:" + (($matches | ForEach-Object { $_.CompletionText }) -join ',')
+'@
 
-        $register | Should -BeGreaterThan -1
-        $handler | Should -BeGreaterThan $register
+        $out | Should -Match 'COMPLETED:.*zebra'
     }
 }

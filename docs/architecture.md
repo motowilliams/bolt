@@ -60,7 +60,7 @@ flowchart TD
     
     G --> H{Directory exists?}
     H -->|No| M[Skip project tasks]
-    H -->|Yes| I[Get-ChildItem *.ps1 files]
+    H -->|Yes| I[Get-ChildItem Invoke-*.ps1 files]
     
     I --> J[Loop through each file]
     J --> K[Read first 20 lines]
@@ -96,7 +96,10 @@ flowchart TD
 
    Registration lasts for the PowerShell session that ran the script. Running `.\bolt.ps1` once is what turns completion on, and the completer re-reads the task folder on every Tab, so tasks you add later complete without a restart. A script run in a child process (`pwsh bolt.ps1 ...`) registers in that process only, and the registration is gone when it exits.
 
-   Registration happens at the top of every run, before `-NewTask` and the other handlers, so `-NewTask` does not need to tell you to run `.\bolt.ps1` first. Its last next step only advises that for a separate `pwsh` process.
+   Registration happens near the top of the script, before `-NewTask` and the other handlers (only `-ShowVersion` exits earlier), so `-NewTask` does not need to tell you to run `.\bolt.ps1` first. Its last next step only advises that for a separate `pwsh` process. Limits:
+
+   - Another runspace (`Start-ThreadJob`, `ForEach-Object -Parallel`) registers in its own runspace, so the parent shell does not get completion from it.
+   - With `-TaskDirectory`, pass it on the line you complete: `.\bolt.ps1 -TaskDirectory tasks <Tab>`.
 
 2. **Discovery Process**  
    When tab completion is triggered:
