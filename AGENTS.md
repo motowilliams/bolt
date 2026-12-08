@@ -30,6 +30,9 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 - Write multi-line commit, PR and issue text to a file and pass the file (`gh pr create --body-file`, `gh issue create --body-file`). Quoting it inline has corrupted PR bodies on Windows.
 - Write the failing test first, then the fix.
 - Before you ask to merge, check that CI is green on both Linux and Windows (`gh pr checks <number> --watch`).
+- When the user says to merge, squash and delete the branch with `gh pr merge <number> --squash --delete-branch`. The repo setting "Automatically delete head branches" stays off, so the flag is what removes the remote branch.
+  - `gh` cannot delete a local branch that a worktree has checked out. Remove the worktree first (`git worktree remove <path>`), or delete the remote branch afterwards with `git push origin --delete <branch>`.
+  - The rule in section 2 still holds: ask before every merge, in the current conversation.
 - Put follow-up work in a GitHub issue. Small fixes can roll into the next PR.
 
 ## 4. PowerShell
