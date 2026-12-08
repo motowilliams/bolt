@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Settings schema in installs**: `install.ps1` and `New-BoltModule.ps1 -Install` now put `bolt.settings.schema.json` next to `bolt.ps1`. Without it, settings validation was skipped silently (#157)
+- **Redundant tab-completion step**: `-NewTask` no longer tells you to run `.\bolt.ps1` once for tab completion when `bolt.ps1` already ran in the same PowerShell session (#167)
+  - The installer hits this: it runs `bolt.ps1` to turn completion on, then creates the sample task, and still printed step 4
+  - The step stays when it is needed: the first run in a session, and `pwsh bolt.ps1 -NewTask ...` in a child process, where the registration is lost when the process exits
+  - Bolt remembers the session in the environment variable `BOLT_COMPLETER_PID`, which holds the PowerShell process id
 
 ## [0.15.0] - 2026-12-06
 
