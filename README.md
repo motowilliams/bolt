@@ -40,7 +40,7 @@ irm https://bolt.motowilliams.com | iex
 
 **Linux or macOS?** With PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
 
-**Another version?** `Download.ps1` lists every release and lets you pick one: `irm https://raw.githubusercontent.com/motowilliams/bolt/main/Download.ps1 | iex`. If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
+**Another version?** Download the release you want from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it. No script picks a release for you (see [ADR 0008](docs/adr/0008-one-scripted-installer.md)). If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
 ### First Build
 

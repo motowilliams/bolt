@@ -78,7 +78,7 @@ test('browsers and missing user agents pass through to the origin', async () => 
 });
 
 test('paths other than / pass through even for curl and PowerShell', async () => {
-  for (const path of ['/adr/', '/usage/', '/install.sh', '/Download.ps1']) {
+  for (const path of ['/adr/', '/usage/', '/install.sh']) {
     stubFetch();
     const res = await get(path, 'curl/8 pwsh/7');
     assert.equal(await res.text(), 'ORIGIN', path);

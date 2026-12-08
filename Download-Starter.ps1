@@ -71,7 +71,7 @@ if ($filteredReleases.Count -eq 0) {
 
 Write-Host "Found $($filteredReleases.Count) release(s) with starter packages" -ForegroundColor Green
 
-# Reassign to $releasesResponse for consistency with Download.ps1
+# Reassign to $releasesResponse
 $releasesResponse = $filteredReleases
 
 # Sort releases by semantic version ascending (oldest first, newest last)

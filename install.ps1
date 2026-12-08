@@ -6,8 +6,7 @@
 # If there is no .build directory, it offers to create one with a sample task.
 # Not answering, or having no terminal, skips that, so it also works from CI and
 # from `curl ... | sh` (install.sh runs it through pwsh). To pick an older release,
-# or to get the whole release package, use Download.ps1, which lists every
-# release and prompts.
+# or to get the whole release package, download it from GitHub Releases.
 #
 # CODING STANDARD EXCEPTION - REMOTE EXECUTION
 # ------------------------------------------------------------------------------

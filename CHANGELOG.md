@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **`Download.ps1`**: the release picker is gone; `install.ps1` is the only scripted installer
+  - A failed checksum did not stop it: it printed an error, then a success message, and extracted the archive anyway
+  - Its `-Latest` branch never ran, and would have chosen the oldest release
+  - To get an older release, a prerelease or the full release zip, download it from GitHub Releases and verify the SHA256 file
+  - Release zips up to 0.15.0 still contain the script; `Download-Starter.ps1` is unchanged
+  - See [ADR 0008](docs/adr/0008-one-scripted-installer.md)
+
 ## [0.15.0] - 2026-12-06
 
 ### Added
