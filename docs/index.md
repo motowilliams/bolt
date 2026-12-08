@@ -32,6 +32,7 @@ Bolt is a self-contained PowerShell build system inspired by PSake, Make, and Ra
 ```powershell
 # Put bolt.ps1 in this directory.
 # Answer y when it offers to create .build with a sample 'build' task.
+# It also asks whether to save bolt.settings.schema.json (Enter means yes).
 irm https://bolt.motowilliams.com | iex
 
 # Run the sample build task
@@ -40,7 +41,7 @@ irm https://bolt.motowilliams.com | iex
 
 If you answered no, create the sample task later with `.\bolt.ps1 -NewTask build`.
 
-On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
+On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it takes the defaults: it saves the settings schema and skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
 
 To get another version, download it from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it. No script picks a release for you (see [ADR 0008](adr/0008-one-scripted-installer.md)). If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 

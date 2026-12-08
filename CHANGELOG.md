@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Installer asks about the settings schema**: `install.ps1` now asks "Also save bolt.settings.schema.json here?" before it copies the file
+  - Enter or `y` saves it, as before; `n` or `no` installs `bolt.ps1` without it, and Bolt then skips the schema check
+  - With no terminal to ask on (CI, `curl ... | sh`) it saves the schema without asking
+  - It does not ask when the release has no schema, or when the file is already there
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
