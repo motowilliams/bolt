@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false # Continue testing other platforms if one fails
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - name: Checkout code
@@ -113,6 +113,20 @@ jobs:
             bicep --version
           }
 
+      - name: Install Bicep CLI (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # NOTE: Bicep CLI installation is for testing the Bicep starter package
+          # The core Bolt orchestrator has no dependency on Bicep
+          if command -v bicep &> /dev/null; then
+            echo "Using the Bicep CLI already on the runner"
+          else
+            brew tap azure/bicep
+            brew install bicep
+          fi
+          bicep --version
+
       - name: Install Terraform CLI (Ubuntu)
         if: runner.os == 'Linux'
         shell: bash
@@ -148,6 +162,20 @@ jobs:
             Write-Host "✓ Terraform CLI installed" -ForegroundColor Green
             terraform version
           }
+
+      - name: Install Terraform CLI (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # NOTE: Terraform CLI installation is for testing the Terraform starter package
+          # The core Bolt orchestrator has no dependency on Terraform
+          if command -v terraform &> /dev/null; then
+            echo "Terraform CLI already installed"
+          else
+            brew tap hashicorp/tap
+            brew install hashicorp/tap/terraform
+          fi
+          terraform version
 
       - name: Run Core Tests (Fast)
         shell: pwsh
