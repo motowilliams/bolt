@@ -27,6 +27,7 @@ The workflow uses a **matrix strategy** to test on multiple platforms:
 
 - **Ubuntu (Linux)** - `ubuntu-latest`
 - **Windows** - `windows-latest`
+- **macOS** - `macos-latest` (arm64). This is a standard GitHub-hosted runner, which is free for public repositories. Do not switch the matrix to a larger runner label without approval.
 
 **Fail-fast**: Disabled - all platforms complete testing even if one fails, providing complete coverage results.
 
@@ -128,7 +129,7 @@ Invoke-Pester -Configuration $config
 - uses: actions/upload-artifact@v4
   if: always()
 ```
-- **Artifact names**: `test-results-ubuntu-latest`, `test-results-windows-latest`
+- **Artifact names**: `test-results-ubuntu-latest`, `test-results-windows-latest`, `test-results-macos-latest`
 - **Retention**: 30 days
 - **Always runs**: Even if tests fail, results are uploaded for analysis
 
@@ -344,10 +345,12 @@ When adding new test categories:
 
 ### Platform Support
 
-Current platforms: Ubuntu, Windows
+Current platforms: Ubuntu, Windows, macOS (`macos-latest`, arm64).
 
-To add macOS support:
-1. Add `macos-latest` to matrix
-2. Test Bicep CLI installation method for macOS
+The macOS runner image already has the Bicep CLI, so the workflow has no Bicep install step there. It does not have Terraform, so the workflow installs it with Homebrew (`hashicorp/tap/terraform`); without it the Terraform package's integration tests fail instead of skipping. It also does not have Go, so the workflow installs it with Homebrew; without it the Golang integration tests are skipped. The Ubuntu and Windows images ship with Go. The Intel runner is not tested.
+
+To add another platform:
+1. Add its runner label to the matrix
+2. Check how the Bicep and Terraform CLIs get onto that runner
 3. Update module cache paths
-4. Verify all tests pass on new platform
+4. Verify all tests pass on the new platform
