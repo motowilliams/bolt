@@ -163,6 +163,20 @@ jobs:
           fi
           terraform version
 
+      - name: Install Go (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # NOTE: Go is for testing the Golang starter package. The Ubuntu and Windows
+          # runner images ship with Go; the macOS image does not, and without it five
+          # Golang integration tests are skipped.
+          if command -v go &> /dev/null; then
+            echo "Go already installed"
+          else
+            brew install go
+          fi
+          go version
+
       - name: Run Core Tests (Fast)
         shell: pwsh
         run: |
