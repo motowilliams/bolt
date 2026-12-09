@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **CI runs on macOS**: the test matrix now includes `macos-latest` (arm64) next to Ubuntu and Windows
+  - It is a standard GitHub-hosted runner, free for public repositories
+  - The Intel Mac runner is not tested
 - **Installer asks about the settings schema**: `install.ps1` now asks "Also save bolt.settings.schema.json here?" before it copies the file
   - Enter or `y` saves it, as before; `n` or `no` installs `bolt.ps1` without it, and Bolt then skips the schema check
   - With no terminal to ask on (CI, `curl ... | sh`) it saves the schema without asking

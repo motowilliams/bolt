@@ -67,8 +67,8 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 ## 7. Tests
 
 - Fast tests: `Invoke-Pester -Tag Core`. Everything: `Invoke-Pester`, or the `Invoke-Tests.ps1` wrapper, which also finds tests under `packages/`.
-- CI runs Core, then Bicep-Tasks, then the full suite, on `ubuntu-latest` and `windows-latest`.
-- CI does not run on macOS. The docs say macOS is supported, but nothing tests it (issue #169). Do not write that something was tested on macOS.
+- CI runs Core, then Bicep-Tasks, then the full suite, on `ubuntu-latest`, `windows-latest` and `macos-latest`.
+- CI also runs on `macos-latest` (arm64, a standard runner that is free on public repos). The Intel Mac runner is not tested, and nobody has run `install.sh` or `New-BoltModule.ps1` by hand on a Mac. Say only what CI covers. Do not use larger runner labels.
 - Pester 5 traps:
   - Mock bodies cannot read `$script:` variables. Use a `$global:` table.
   - `-like` treats the backtick as its wildcard escape. Use `.StartsWith()` to match text that contains one.
