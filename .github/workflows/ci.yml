@@ -149,6 +149,20 @@ jobs:
             terraform version
           }
 
+      - name: Install Terraform CLI (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # NOTE: Terraform CLI installation is for testing the Terraform starter package
+          # The core Bolt orchestrator has no dependency on Terraform
+          if command -v terraform &> /dev/null; then
+            echo "Terraform CLI already installed"
+          else
+            brew tap hashicorp/tap
+            brew install hashicorp/tap/terraform
+          fi
+          terraform version
+
       - name: Run Core Tests (Fast)
         shell: pwsh
         run: |

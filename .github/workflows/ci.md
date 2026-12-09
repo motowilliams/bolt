@@ -347,7 +347,7 @@ When adding new test categories:
 
 Current platforms: Ubuntu, Windows, macOS (`macos-latest`, arm64).
 
-The macOS runner image already has the Bicep and Terraform CLIs, so the workflow has no install step for them there. The Intel runner is not tested.
+The macOS runner image already has the Bicep CLI, so the workflow has no Bicep install step there. It does not have Terraform, so the workflow installs it with Homebrew (`hashicorp/tap/terraform`); without it the Terraform package's integration tests fail instead of skipping. The Intel runner is not tested.
 
 To add another platform:
 1. Add its runner label to the matrix
