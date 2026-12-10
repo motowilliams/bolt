@@ -400,11 +400,13 @@ param(
 **❌ Named parameter passing is NOT currently supported:**
 ```powershell
 # This does NOT work:
-.\bolt.ps1 yourtask -Name "Bolt"
+.\bolt.ps1 yourtask -Environment prod
 # Arguments are passed as an array using @Arguments splatting, which only supports positional parameters
 ```
 
-Bolt does not reject these arguments. Extra arguments are bound to the task's parameters by position, so `-Name "Bolt"` sets `$Name` to the literal text `-Name` and drops `"Bolt"`. Do not pass named arguments through `bolt.ps1`.
+Bolt rejects an extra argument that looks like a parameter name (`-Environment`, `--force`). It stops before it runs any task and exits 1 with a message that points to `bolt.settings.json` and environment variables. Before this check, `-Environment prod` set the task's first parameter to the literal text `-Environment` and dropped `prod`, with no error.
+
+Plain strings after the task names still bind to the task's parameters by position (`.\bolt.ps1 yourtask prod` sets the first parameter to `prod`). A value such as `-1`, which does not look like a parameter name, is also passed on. Pass anything that needs a name through `bolt.settings.json` or an environment variable.
 
 **Recommended patterns for dynamic behavior**:
 1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`

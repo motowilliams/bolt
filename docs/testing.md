@@ -41,6 +41,7 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Tag: `Core`, `Installer`
 
 - **`tests/NewTaskHint.Tests.ps1`** - `-NewTask` next steps
+- **`tests/TaskArguments.Tests.ps1`** - named arguments after task names are rejected, positional ones still bind
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
   - Tag: `Core`
 

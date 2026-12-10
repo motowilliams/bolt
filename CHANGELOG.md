@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Named arguments after a task name are rejected**: `.\bolt.ps1 deploy -Environment prod` used to run the task with its first parameter set to the text `-Environment` and drop the rest, with no error
+  - Bolt now stops before it runs any task and exits 1, with a message that points to `bolt.settings.json` and environment variables
+  - Plain strings after the task names (`.\bolt.ps1 deploy prod`) still bind by position, as before
+  - Bolt still does not pass named arguments to tasks (ADR 0006)
+
 ### Changed
 - **CI runs on macOS**: the test matrix now includes `macos-latest` (arm64) next to Ubuntu and Windows
   - It is a standard GitHub-hosted runner, free for public repositories
