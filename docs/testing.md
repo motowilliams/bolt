@@ -41,8 +41,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Tag: `Core`, `Installer`
 
 - **`tests/NewTaskHint.Tests.ps1`** - `-NewTask` next steps
-- **`tests/TaskArguments.Tests.ps1`** - named arguments after task names are rejected, positional ones still bind
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
+  - Tag: `Core`
+
+- **`tests/TaskArguments.Tests.ps1`** - arguments after the task names
+  - Runs `bolt.ps1` in child `pwsh` processes with a probe task: a named argument (`-Environment`, `--force`, before or after the task names, on a core task) stops Bolt before any task or dependency runs, while a plain string or `-1` still reaches the task
   - Tag: `Core`
 
 - **`worker/test/`** and **`worker/integration/`** - the installer-routing Worker (Node, no dependencies)

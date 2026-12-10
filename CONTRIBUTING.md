@@ -172,11 +172,11 @@ param(
 **❌ Named parameter passing is NOT currently supported:**
 ```powershell
 # This does NOT work:
-.\bolt.ps1 yourtask -Name "Bolt" -Count 3
-# Arguments are passed as an array, not parsed as named parameters
+.\bolt.ps1 yourtask -Environment prod -Count 3
+# Bolt stops with an error: named arguments after the task names are rejected (ADR 0006)
 ```
 
-**Current limitation**: Bolt collects remaining arguments as an array and splats them to your task script. PowerShell array splatting only works for positional parameters, not named ones (hashtable splatting is required for named parameters, which would require parsing the argument structure).
+**Current limitation**: Bolt collects remaining arguments as an array and splats them to your task script. PowerShell array splatting only works for positional parameters, not named ones (hashtable splatting is required for named parameters, which would require parsing the argument structure). Bolt rejects an argument that looks like a parameter name instead of binding it by position.
 
 **Recommended patterns for dynamic behavior**:
 1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`

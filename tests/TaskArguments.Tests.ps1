@@ -20,6 +20,7 @@ BeforeAll {
     # Runs bolt.ps1 in a fresh project that has an Invoke-Probe.ps1 task. Returns the exit code,
     # the output, and what the task received (it writes its parameters to a marker file when it runs).
     function Invoke-BoltProbe {
+        [CmdletBinding()]
         param([string[]]$BoltArguments)
 
         $dir = Join-Path -Path $script:Root -ChildPath "case_$(Get-Random)"
@@ -30,11 +31,19 @@ BeforeAll {
         $taskBody = @'
 # TASK: probe
 # DESCRIPTION: Records the arguments it receives
+# DEPENDS: prep
 param([string]$Environment = 'none', [switch]$Force)
 Set-Content -Path (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'probe-ran.txt') -Value "Environment=[$Environment] Force=[$Force]"
 exit 0
 '@
         Set-Content -Path (Join-Path -Path $build -ChildPath 'Invoke-Probe.ps1') -Value $taskBody -Encoding UTF8
+        $prepBody = @'
+# TASK: prep
+# DESCRIPTION: Dependency of probe, records that it ran
+Set-Content -Path (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'prep-ran.txt') -Value 'ran'
+exit 0
+'@
+        Set-Content -Path (Join-Path -Path $build -ChildPath 'Invoke-Prep.ps1') -Value $prepBody -Encoding UTF8
 
         Push-Location -Path $dir
         try {
@@ -51,6 +60,7 @@ exit 0
             # and match phrases with \W+ between the words.
             Output   = ($output -replace '\s+', ' ')
             TaskRan  = (Test-Path -Path $marker)
+            PrepRan  = (Test-Path -Path (Join-Path -Path $dir -ChildPath 'prep-ran.txt'))
             Received = $(if (Test-Path -Path $marker) { (Get-Content -Path $marker -Raw).Trim() } else { '' })
         }
     }
@@ -86,6 +96,42 @@ Describe "Arguments after the task names" -Tag "Core" {
             $r.Output | Should -Match 'environment\W+variable'
         }
 
+        It "runs neither the task nor its dependency" {
+            $r = Invoke-BoltProbe -BoltArguments @('probe', '-Environment', 'prod')
+
+            $r.TaskRan | Should -BeFalse
+            $r.PrepRan | Should -BeFalse
+        }
+
+        It "rejects a double-dash argument" {
+            $r = Invoke-BoltProbe -BoltArguments @('probe', '--force')
+
+            $r.ExitCode | Should -Not -Be 0
+            $r.TaskRan | Should -BeFalse
+        }
+
+        It "rejects a named argument placed before the task names" {
+            $r = Invoke-BoltProbe -BoltArguments @('-Environment', 'prod', 'probe')
+
+            $r.ExitCode | Should -Not -Be 0
+            $r.TaskRan | Should -BeFalse
+        }
+
+        It "rejects a named argument after several tasks" {
+            $r = Invoke-BoltProbe -BoltArguments @('prep', 'probe', '-Force')
+
+            $r.ExitCode | Should -Not -Be 0
+            $r.PrepRan | Should -BeFalse
+            $r.TaskRan | Should -BeFalse
+        }
+
+        It "rejects a named argument given to a core task" {
+            $r = Invoke-BoltProbe -BoltArguments @('check', '-Foo')
+
+            $r.ExitCode | Should -Not -Be 0
+            $r.Output | Should -Match '-Foo'
+        }
+
         It "rejects a switch on its own" {
             $r = Invoke-BoltProbe -BoltArguments @('probe', '-Force')
 
@@ -101,6 +147,13 @@ Describe "Arguments after the task names" -Tag "Core" {
 
             $r.ExitCode | Should -Be 0
             $r.Received | Should -Be 'Environment=[none] Force=[False]'
+        }
+
+        It "passes a negative number to the task" {
+            $r = Invoke-BoltProbe -BoltArguments @('probe', '-1')
+
+            $r.ExitCode | Should -Be 0
+            $r.Received | Should -Be 'Environment=[-1] Force=[False]'
         }
 
         It "still passes a positional string to the task" {

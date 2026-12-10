@@ -404,7 +404,9 @@ param(
 # Arguments are passed as an array using @Arguments splatting, which only supports positional parameters
 ```
 
-Bolt rejects an extra argument that looks like a parameter name (`-Environment`, `--force`). It stops before it runs any task and exits 1 with a message that points to `bolt.settings.json` and environment variables. Before this check, `-Environment prod` set the task's first parameter to the literal text `-Environment` and dropped `prod`, with no error.
+Bolt rejects an extra argument that looks like a parameter name (`-Environment`, `--force`). It stops before it runs any task or dependency and exits 1 with a message that points to `bolt.settings.json` and environment variables. This holds before or after the task names. Inside a session that sets `$ErrorActionPreference = 'Stop'`, the error is thrown before the exit code is set, the same as for an unknown task name. Before this check, `-Environment prod` set the task's first parameter to the literal text `-Environment` and passed `prod` on as an extra positional value, with no error.
+
+Names that are also Bolt's own parameters (`-Only`, `-Name`, `-Outline`, `-Verbose`, `-Debug`, and shortened forms of them) are taken by PowerShell for Bolt before this check runs.
 
 Plain strings after the task names still bind to the task's parameters by position (`.\bolt.ps1 yourtask prod` sets the first parameter to `prod`). A value such as `-1`, which does not look like a parameter name, is also passed on. Pass anything that needs a name through `bolt.settings.json` or an environment variable.
 
