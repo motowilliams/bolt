@@ -51,7 +51,7 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 - `bolt.ps1` is the orchestrator. Tasks are `Invoke-*.ps1` files in `.build/` (or the folder given by `-TaskDirectory`). Packages in `packages/` hold starter task sets.
 - A task declares itself in comments at the top of the file: `# TASK:`, `# DESCRIPTION:`, `# DEPENDS:`. Keep them in the first 20 lines. Tab completion reads 20 lines and task discovery reads 30.
 - Core tasks (`check`, `check-index`) live in `bolt.ps1`. A project task with the same name wins.
-- Parameters that bolt does not know are forwarded to tasks through `-Arguments`. That is why the version switch is `-ShowVersion` and not `-Version`: a bolt parameter takes its name away from tasks. Bolt rejects other named arguments after the task names (#137), so nothing reaches a task by name. Think about this before you add a bolt parameter with a common name.
+- Plain strings after the task names are forwarded to tasks through `-Arguments` and bind by position. A named argument (`-Environment prod`), before or after the task names, is rejected with an error (#137), so nothing reaches a task by name. That is why the version switch is `-ShowVersion` and not `-Version`: a bolt parameter takes its name away from anything else. Think about this before you add a bolt parameter with a common name.
 - Tab completion is registered when `bolt.ps1` runs once in a session. It re-reads the task folder on every Tab press and caches nothing.
 - Non-goals. Do not suggest or build these: build caching (skipping tasks when inputs did not change) and running tasks in parallel.
 - There is one module builder, `New-BoltModule.ps1` at the repo root. Do not add a second copy. A test fails if `git ls-files` shows more than one.

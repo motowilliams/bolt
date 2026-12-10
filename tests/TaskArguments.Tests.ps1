@@ -5,7 +5,8 @@
 # ADR 0006: Bolt does not pass named arguments to tasks. bolt.ps1 collects leftover arguments
 # in a string array and splats it, and splatting a string array binds by position. So
 # `bolt.ps1 probe -Environment prod -Force` used to set $Environment to the text "-Environment"
-# and drop the rest, with no error. A task run in CI could then use a wrong value silently.
+# and pass the rest on as extra positional values, with no error. A task run in CI could then
+# use a wrong value silently.
 # Bolt now stops with an error that points to bolt.settings.json and environment variables.
 #
 # Each test runs real bolt.ps1 in a child PowerShell, in its own scratch folder with its own
@@ -125,11 +126,22 @@ Describe "Arguments after the task names" -Tag "Core" {
             $r.TaskRan | Should -BeFalse
         }
 
-        It "rejects a named argument given to a core task" {
+        It "rejects a named argument given to a core task, and does not run the task" {
             $r = Invoke-BoltProbe -BoltArguments @('check', '-Foo')
 
             $r.ExitCode | Should -Not -Be 0
             $r.Output | Should -Match '-Foo'
+            $r.Output | Should -Not -Match 'Checking git index'
+        }
+
+        It "rejects an argument that starts with an en dash or an em dash" {
+            # Copied docs often carry typographic dashes, and PowerShell treats them as parameter dashes
+            foreach ($dash in @([char]0x2013, [char]0x2014)) {
+                $r = Invoke-BoltProbe -BoltArguments @('probe', "${dash}Environment", 'prod')
+
+                $r.ExitCode | Should -Not -Be 0
+                $r.TaskRan | Should -BeFalse
+            }
         }
 
         It "rejects a switch on its own" {

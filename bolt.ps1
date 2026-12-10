@@ -2626,9 +2626,10 @@ foreach ($arg in $Arguments) {
 
 # Named arguments are not passed to tasks (ADR 0006). Splatting a string array binds by
 # position, so `bolt.ps1 deploy -Environment prod` would set the task's first parameter to
-# the text "-Environment" and drop the rest, with no error. Stop instead. Only strings that
-# look like a parameter name are rejected; "prod" or "-1" are still positional values.
-$namedArgs = @($remainingArgs | Where-Object -FilterScript { $_ -match '^--?[\p{L}_]' })
+# the text "-Environment" and pass the rest on as extra positional values, with no error. Stop
+# instead. Only strings that look like a parameter name are rejected (a hyphen or a typographic
+# dash, one or two, then a letter); "prod" or "-1" are still positional values.
+$namedArgs = @($remainingArgs | Where-Object -FilterScript { $_ -match '^[-\u2013\u2014\u2015]{1,2}[\p{L}_]' })
 if ($namedArgs.Count -gt 0) {
     Write-Error ("Bolt does not pass named arguments to tasks, so it stopped before running anything. " +
         "Rejected: $($namedArgs -join ', '). " +
