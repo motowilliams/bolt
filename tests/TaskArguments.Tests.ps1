@@ -47,7 +47,8 @@ exit 0
         [PSCustomObject]@{
             ExitCode = $code
             # PowerShell wraps a long error message at the terminal width on Linux and macOS,
-            # which can split a phrase across lines. Collapse the whitespace before matching.
+            # which can split a phrase across lines and adds a '|' gutter. Collapse the whitespace here
+            # and match phrases with \W+ between the words.
             Output   = ($output -replace '\s+', ' ')
             TaskRan  = (Test-Path -Path $marker)
             Received = $(if (Test-Path -Path $marker) { (Get-Content -Path $marker -Raw).Trim() } else { '' })
@@ -82,7 +83,7 @@ Describe "Arguments after the task names" -Tag "Core" {
             $r = Invoke-BoltProbe -BoltArguments @('probe', '-Environment', 'prod')
 
             $r.Output | Should -Match 'bolt\.settings\.json'
-            $r.Output | Should -Match 'environment variable'
+            $r.Output | Should -Match 'environment\W+variable'
         }
 
         It "rejects a switch on its own" {
