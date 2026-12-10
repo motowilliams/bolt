@@ -46,7 +46,9 @@ exit 0
 
         [PSCustomObject]@{
             ExitCode = $code
-            Output   = $output
+            # PowerShell wraps a long error message at the terminal width on Linux and macOS,
+            # which can split a phrase across lines. Collapse the whitespace before matching.
+            Output   = ($output -replace '\s+', ' ')
             TaskRan  = (Test-Path -Path $marker)
             Received = $(if (Test-Path -Path $marker) { (Get-Content -Path $marker -Raw).Trim() } else { '' })
         }
