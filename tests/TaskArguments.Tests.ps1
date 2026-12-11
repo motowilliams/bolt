@@ -134,9 +134,9 @@ Describe "Arguments after the task names" -Tag "Core" {
             $r.Output | Should -Not -Match 'Checking git index'
         }
 
-        It "rejects an argument that starts with an en dash or an em dash" {
+        It "rejects an argument that starts with an en dash, an em dash or a horizontal bar" {
             # Copied docs often carry typographic dashes, and PowerShell treats them as parameter dashes
-            foreach ($dash in @([char]0x2013, [char]0x2014)) {
+            foreach ($dash in @([char]0x2013, [char]0x2014, [char]0x2015)) {
                 $r = Invoke-BoltProbe -BoltArguments @('probe', "${dash}Environment", 'prod')
 
                 $r.ExitCode | Should -Not -Be 0
