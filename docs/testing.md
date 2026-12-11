@@ -44,6 +44,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
   - Tag: `Core`
 
+- **`tests/TaskArguments.Tests.ps1`** - arguments after the task names
+  - Runs `bolt.ps1` in child `pwsh` processes with a probe task: a named argument (`-Environment`, `--force`, before or after the task names, on a core task) stops Bolt before any task or dependency runs, while a plain string or `-1` still reaches the task
+  - Tag: `Core`
+
 - **`worker/test/`** and **`worker/integration/`** - the installer-routing Worker (Node, no dependencies)
   - `npm test` in `worker/` runs the unit tests with `fetch` mocked: routing by User-Agent, pass-through, upstream failure
   - `npm run test:integration` calls the live site (`BOLT_URL` overrides the address) with the header sets that PowerShell, curl, wget, Chrome, Firefox and Safari send, and checks each gets `install.ps1`, `install.sh` or the docs. It also checks the HTTP-to-HTTPS redirect and the old `github.io` redirect

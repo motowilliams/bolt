@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - With no terminal to ask on (CI, `curl ... | sh`) it saves the schema without asking
   - It does not ask when the release has no schema, or when the file is already there
 
+### Fixed
+- **Named arguments before or after a task name are rejected**: `.\bolt.ps1 deploy -Environment prod` used to run the task with its first parameter set to the text `-Environment` and the rest passed on as extra positional values, with no error for a task without `[CmdletBinding()]`
+  - Bolt now stops before it runs any task and exits 1, with a message that points to `bolt.settings.json` and environment variables
+  - Plain strings after the task names (`.\bolt.ps1 deploy prod`) still bind by position, as before
+  - Bolt still does not pass named arguments to tasks (ADR 0006)
+  - A value that really starts with a dash and a letter, such as `-prod`, cannot be passed on the command line, even after `--`
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

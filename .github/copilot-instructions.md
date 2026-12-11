@@ -128,7 +128,7 @@ The project is a **working example** that includes:
 
 **Status**: Not supported. See [ADR 0006](../docs/adr/0006-no-task-arguments-via-cli.md).
 
-**What happens today**: `bolt.ps1` forwards parameters it does not know to tasks through `-Arguments`, and they bind **by position only**. `.\bolt.ps1 yourtask -Name "Bolt"` sets `$Name` to the text `-Name` and drops `"Bolt"`. Bolt does not reject the extra arguments. See [docs/usage.md](../docs/usage.md).
+**What happens today**: `bolt.ps1` forwards plain strings after the task names to tasks through `-Arguments`, and they bind **by position only**. An argument that looks like a parameter name, such as `.\bolt.ps1 yourtask -Environment prod`, is rejected with an error before any task runs. See [docs/usage.md](../docs/usage.md).
 
 **Rationale for not supporting named arguments**:
 - **Ambiguity**: with several tasks (`format lint deploy -Environment prod`), nothing says which task gets `-Environment`.

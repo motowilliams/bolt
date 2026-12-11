@@ -400,11 +400,15 @@ param(
 **❌ Named parameter passing is NOT currently supported:**
 ```powershell
 # This does NOT work:
-.\bolt.ps1 yourtask -Name "Bolt"
-# Arguments are passed as an array using @Arguments splatting, which only supports positional parameters
+.\bolt.ps1 yourtask -Environment prod
+# Bolt stops with an error: it does not pass named arguments to tasks
 ```
 
-Bolt does not reject these arguments. Extra arguments are bound to the task's parameters by position, so `-Name "Bolt"` sets `$Name` to the literal text `-Name` and drops `"Bolt"`. Do not pass named arguments through `bolt.ps1`.
+Bolt rejects an extra argument that looks like a parameter name (`-Environment`, `--force`). It stops before it runs any task or dependency and exits 1 with a message that points to `bolt.settings.json` and environment variables. This holds before or after the task names. Run as a new process (`pwsh -File .\bolt.ps1 ...`, CI), it exits 1. Called from inside a PowerShell session (`& .\bolt.ps1 ...`) it throws and does not set `$LASTEXITCODE`, because Bolt sets `$ErrorActionPreference = 'Stop'` unless you pass a different `-ErrorAction` (with `-ErrorAction Continue` it prints the error and exits 1); an unknown task name behaves the same way. Before this check, `-Environment prod` set the task's first parameter to the literal text `-Environment` and passed `prod` on as an extra positional value, with no error.
+
+Names that match one of Bolt's own parameters (for example `-Only`, `-Name`, `-Task`, `-TaskDirectory`, `-Outline`) or a PowerShell common parameter (for example `-Verbose`, `-Debug`, `-ErrorAction`), including shortened forms, are handled by PowerShell before this check runs. Depending on the name, Bolt uses the value, PowerShell reports a binding error, or the name is consumed silently.
+
+Plain strings after the task names still bind to the task's parameters by position (`.\bolt.ps1 yourtask prod` sets the first parameter to `prod`). A value such as `-1`, which does not look like a parameter name, is also passed on. Pass anything that needs a name through `bolt.settings.json` or an environment variable. A value that really starts with a dash and a letter, such as `-prod`, cannot be passed on the command line at all, even after `--`.
 
 **Recommended patterns for dynamic behavior**:
 1. **Use `bolt.settings.json` (preferred)** - Type-safe, validated, auto-injected as `$BoltConfig`
