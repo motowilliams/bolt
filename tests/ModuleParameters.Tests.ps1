@@ -109,3 +109,23 @@ Describe "Other bolt.ps1 parameters in the module" -Tag "Core", "Module" {
         $r.Output | Should -Not -Match 'Foo = bar'
     }
 }
+
+# Parity rule (AGENTS.md section 5): every feature change works in both the script and the module.
+# A parameter added to bolt.ps1 does not reach the module until Invoke-Bolt in New-BoltModule.ps1
+# declares it too. That gap is what #184 was. This test fails when the two lists differ.
+Describe "Parity between bolt.ps1 and the module command" -Tag "Core", "Module" {
+
+    It "gives Invoke-Bolt every parameter bolt.ps1 has, and nothing else" {
+        $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+        $scriptParams = @((Get-Command -Name (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1')).Parameters.Keys | Where-Object -FilterScript { $_ -notin $common })
+
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command '(Get-Command Invoke-Bolt).Parameters.Keys -join ","'
+        $moduleParams = @(($r.Output.Trim() -split ',') | ForEach-Object -Process { $_.Trim() } | Where-Object -FilterScript { $_ -and $_ -notin $common })
+
+        $missing = @($scriptParams | Where-Object -FilterScript { $_ -notin $moduleParams })
+        $extra = @($moduleParams | Where-Object -FilterScript { $_ -notin $scriptParams })
+
+        $missing | Should -BeNullOrEmpty -Because "bolt.ps1 parameters missing from Invoke-Bolt in New-BoltModule.ps1: $($missing -join ', ')"
+        $extra | Should -BeNullOrEmpty -Because "Invoke-Bolt parameters that bolt.ps1 does not have: $($extra -join ', ')"
+    }
+}

@@ -46,6 +46,7 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/ModuleParameters.Tests.ps1`** - parameters of the generated module command
   - Builds the module into a scratch folder and runs `bolt` in child `pwsh` processes: `-ShowVersion` (inside and outside a project, and the version stamped by the release build), `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable`
+  - Also fails when `bolt.ps1` and the module command declare different parameters, which is how script and module parity (AGENTS.md section 5) is enforced
   - Tag: `Core`, `Module`
 
 - **`tests/TaskArguments.Tests.ps1`** - arguments after the task names
