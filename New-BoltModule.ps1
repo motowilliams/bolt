@@ -286,8 +286,13 @@ function Invoke-Bolt {
         [string[]]`$Arguments
     )
 
-    # -ShowVersion needs no project, so answer it before looking for a .build folder
-    if (`$ShowVersion) {
+    # -ShowVersion needs no project, so answer it before looking for a .build folder. Only when
+    # it is the only parameter (common parameters such as -Verbose do not count): bolt.ps1 does
+    # not allow it together with anything else, so a combined call goes on to bolt.ps1, which
+    # reports the error the way the script does.
+    `$commonParameterNames = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+    `$otherParameters = @(`$PSBoundParameters.Keys | Where-Object -FilterScript { `$_ -ne 'ShowVersion' -and `$_ -notin `$commonParameterNames })
+    if (`$ShowVersion -and `$otherParameters.Count -eq 0) {
         & (Join-Path `$PSScriptRoot "bolt.ps1") -ShowVersion
         return
     }
@@ -319,6 +324,7 @@ function Invoke-Bolt {
     if (`$Outline) { `$boltParams['Outline'] = `$true }
     if (`$TaskDirectory -ne '.build') { `$boltParams['TaskDirectory'] = `$TaskDirectory }
     if (`$NewTask) { `$boltParams['NewTask'] = `$NewTask }
+    if (`$ShowVersion) { `$boltParams['ShowVersion'] = `$true }
     if (`$ValidateTasks) { `$boltParams['ValidateTasks'] = `$true }
     if (`$ListVariables) { `$boltParams['ListVariables'] = `$true }
     if (`$AddVariable) { `$boltParams['AddVariable'] = `$true }
@@ -337,7 +343,15 @@ function Invoke-Bolt {
         `$env:BOLT_PROJECT_ROOT = `$projectRoot
 
         # Execute bolt.ps1 with proper parameter splatting
-        & `$boltScriptPath @boltParams
+        try {
+            & `$boltScriptPath @boltParams
+        } catch [System.Management.Automation.ParameterBindingException] {
+            # bolt.ps1 rejected the parameter combination (for example a task name with
+            # -AddVariable). That error sets no exit code and `$? stays true, so a CI step
+            # would pass. Fail the way .\bolt.ps1 does.
+            Write-Error -Message `$_.Exception.Message -ErrorAction Continue
+            exit 1
+        }
 
         # Propagate exit code
         if (`$LASTEXITCODE -ne 0 -and `$null -ne `$LASTEXITCODE) {

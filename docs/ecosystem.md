@@ -187,6 +187,7 @@ cd ~/projects/myproject/src/components
 # Run tasks - automatically finds .build/ in parent directories
 bolt build
 bolt -ListTasks
+bolt -ShowVersion
 bolt format lint build
 bolt build -Only
 ```

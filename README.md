@@ -389,6 +389,7 @@ bolt build                    # Automatically finds .build/ upward
 
 # All the same commands, shorter syntax
 bolt -ListTasks
+bolt -ShowVersion             # works outside a project too
 bolt -NewTask deploy
 bolt build -Outline
 bolt format lint build -Only

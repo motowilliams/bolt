@@ -43,17 +43,24 @@ exit 0
         [CmdletBinding()]
         param(
             [string]$WorkingDirectory,
-            [string]$Command
+            [string]$Command,
+            [string]$ModuleFile = $script:ModuleFile
         )
 
+        # Single-quoted PowerShell strings: double any apostrophe in a path
+        $moduleLiteral = $ModuleFile.Replace("'", "''")
+        $dirLiteral = $WorkingDirectory.Replace("'", "''")
         $driver = Join-Path -Path $script:Root -ChildPath "driver_$(Get-Random).ps1"
         Set-Content -Path $driver -Encoding UTF8 -Value @"
-Import-Module -Name '$($script:ModuleFile)' -Force
-Set-Location -Path '$WorkingDirectory'
+Import-Module -Name '$moduleLiteral' -Force
+Set-Location -Path '$dirLiteral'
 $Command
 "@
         $output = (& $script:Pwsh -NoProfile -NonInteractive -File $driver 2>&1 | Out-String)
-        [PSCustomObject]@{ Output = ($output -replace '\s+', ' ') }
+        [PSCustomObject]@{
+            Output   = ($output -replace '\s+', ' ')
+            ExitCode = $LASTEXITCODE
+        }
     }
 }
 
@@ -78,12 +85,70 @@ Describe "bolt -ShowVersion in the module" -Tag "Core", "Module" {
         $r.Output | Should -Not -Match 'Could not find'
     }
 
-    It "reports the version stamped into the module's bolt.ps1 by the release build" {
-        & $script:Stamper -Path (Join-Path -Path $script:ModuleDir -ChildPath 'bolt.ps1') -Version '9.8.7' *> $null
+    It "reports the version that Set-ScriptVersion.ps1 stamps into the module's bolt.ps1" {
+        # A copy of the module, so the other tests keep the unstamped one
+        $stampedDir = Join-Path -Path $script:Root -ChildPath 'stamped'
+        Copy-Item -Path $script:ModuleDir -Destination $stampedDir -Recurse
+        & $script:Stamper -Path (Join-Path -Path $stampedDir -ChildPath 'bolt.ps1') -Version '9.8.7' *> $null
 
-        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -ShowVersion'
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -ModuleFile (Join-Path -Path $stampedDir -ChildPath 'Bolt.psm1') -Command 'bolt -ShowVersion'
 
         $r.Output | Should -Match 'Bolt 9\.8\.7'
+    }
+
+    It "exits 0 and prints the version" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -ShowVersion'
+
+        $r.ExitCode | Should -Be 0
+    }
+
+    It "still works with a common parameter such as -Verbose" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:NotAProject -Command 'bolt -ShowVersion -Verbose'
+
+        $r.Output | Should -Match 'Bolt 0\.0\.0-dev'
+        $r.ExitCode | Should -Be 0
+    }
+
+    # bolt.ps1 does not allow -ShowVersion with anything else, and fails. The module must fail too,
+    # not print the version and ignore the rest.
+    It "fails, like bolt.ps1, when it is combined with a task" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt hello -ShowVersion'
+
+        $r.ExitCode | Should -Not -Be 0
+        $r.Output | Should -Not -Match 'Bolt 0\.0\.0-dev'
+    }
+
+    It "fails, like bolt.ps1, when it is combined with -ListTasks" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -ShowVersion -ListTasks'
+
+        $r.ExitCode | Should -Not -Be 0
+        $r.Output | Should -Not -Match 'Bolt 0\.0\.0-dev'
+    }
+}
+
+Describe "Exit codes in the module match bolt.ps1" -Tag "Core", "Module" {
+
+    It "exits 1 when a variable parameter follows a task name" -ForEach @(
+        @{ Arguments = '-Name x' }
+        @{ Arguments = '-Value x' }
+        @{ Arguments = '-VariableName x' }
+        @{ Arguments = '-ListVariables' }
+    ) {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command "bolt hello $Arguments"
+
+        $r.ExitCode | Should -Be 1
+    }
+
+    It "exits 1 when -AddVariable has no -Name" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -AddVariable'
+
+        $r.ExitCode | Should -Be 1
+    }
+
+    It "exits 0 for a task that succeeds" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt hello'
+
+        $r.ExitCode | Should -Be 0
     }
 }
 
@@ -106,26 +171,44 @@ Describe "Other bolt.ps1 parameters in the module" -Tag "Core", "Module" {
         $r.Output | Should -Match 'Foo = bar'
 
         $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -RemoveVariable -VariableName Foo; bolt -ListVariables'
+        $r.Output | Should -Match 'removed successfully'
+        $r.Output | Should -Match 'Bolt Configuration Variables'
         $r.Output | Should -Not -Match 'Foo = bar'
     }
 }
 
 # Parity rule (AGENTS.md section 5): every feature change works in both the script and the module.
 # A parameter added to bolt.ps1 does not reach the module until Invoke-Bolt in New-BoltModule.ps1
-# declares it too. That gap is what #184 was. This test fails when the two lists differ.
+# declares it too. That gap is what #184 was. This test fails when the two lists differ in a
+# parameter name, its type, or its aliases (for example -Help for -ListTasks).
+#
+# It does not check parameter sets, mandatory flags, positions or validation, how a value is passed
+# on to bolt.ps1, behavior, messages or the module's tab completer. The other tests in this file
+# cover behavior for the parameters they name.
 Describe "Parity between bolt.ps1 and the module command" -Tag "Core", "Module" {
 
-    It "gives Invoke-Bolt every parameter bolt.ps1 has, and nothing else" {
+    It "gives Invoke-Bolt the same parameters, types and aliases as bolt.ps1" {
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
-        $scriptParams = @((Get-Command -Name (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1')).Parameters.Keys | Where-Object -FilterScript { $_ -notin $common })
 
-        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command '(Get-Command Invoke-Bolt).Parameters.Keys -join ","'
-        $moduleParams = @(($r.Output.Trim() -split ',') | ForEach-Object -Process { $_.Trim() } | Where-Object -FilterScript { $_ -and $_ -notin $common })
+        # One line per parameter: name:type:aliases
+        $scriptSignature = @((Get-Command -Name (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1')).Parameters.GetEnumerator() |
+            Where-Object -FilterScript { $_.Key -notin $common } |
+            ForEach-Object -Process { '{0}:{1}:{2}' -f $_.Key, $_.Value.ParameterType.Name, (($_.Value.Aliases | Sort-Object) -join '+') } |
+            Sort-Object)
 
-        $missing = @($scriptParams | Where-Object -FilterScript { $_ -notin $moduleParams })
-        $extra = @($moduleParams | Where-Object -FilterScript { $_ -notin $scriptParams })
+        $moduleCommand = @'
+(Get-Command Invoke-Bolt).Parameters.GetEnumerator() | ForEach-Object { '{0}:{1}:{2}' -f $_.Key, $_.Value.ParameterType.Name, (($_.Value.Aliases | Sort-Object) -join '+') } | ForEach-Object { $_ } | Join-String -Separator ';'
+'@
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command $moduleCommand
+        $moduleSignature = @(($r.Output.Trim() -split ';') |
+            ForEach-Object -Process { $_.Trim() } |
+            Where-Object -FilterScript { $_ -and ($_ -split ':')[0] -notin $common } |
+            Sort-Object)
 
-        $missing | Should -BeNullOrEmpty -Because "bolt.ps1 parameters missing from Invoke-Bolt in New-BoltModule.ps1: $($missing -join ', ')"
-        $extra | Should -BeNullOrEmpty -Because "Invoke-Bolt parameters that bolt.ps1 does not have: $($extra -join ', ')"
+        $missing = @($scriptSignature | Where-Object -FilterScript { $_ -notin $moduleSignature })
+        $extra = @($moduleSignature | Where-Object -FilterScript { $_ -notin $scriptSignature })
+
+        $missing | Should -BeNullOrEmpty -Because "bolt.ps1 has these (name:type:aliases), Invoke-Bolt in New-BoltModule.ps1 does not: $($missing -join ', ')"
+        $extra | Should -BeNullOrEmpty -Because "Invoke-Bolt has these (name:type:aliases), bolt.ps1 does not: $($extra -join ', ')"
     }
 }
