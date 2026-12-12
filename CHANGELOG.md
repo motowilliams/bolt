@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-11
+
 ### Changed
 - **CI runs on macOS**: the test matrix now includes `macos-latest` (arm64) next to Ubuntu and Windows
   - It is a standard GitHub-hosted runner, free for public repositories
@@ -1007,7 +1009,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/motowilliams/bolt/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/motowilliams/bolt/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/motowilliams/bolt/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/motowilliams/bolt/compare/v0.13.1...v0.14.0
