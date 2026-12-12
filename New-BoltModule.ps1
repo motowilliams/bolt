@@ -297,8 +297,14 @@ function Invoke-Bolt {
         return
     }
 
-    # Find the project root with .build directory
-    `$buildPath = Find-BuildDirectory -TaskDirectory `$TaskDirectory
+    # Find the project root with .build directory. -ShowVersion combined with other parameters
+    # needs no project: skip the search so bolt.ps1 reports its own parameter-set error.
+    if (`$ShowVersion) {
+        `$buildPath = (Get-Location).Path
+        `$projectRoot = `$buildPath
+    } else {
+        `$buildPath = Find-BuildDirectory -TaskDirectory `$TaskDirectory
+    }
 
     if (-not `$buildPath) {
         Write-Error "Could not find '`$TaskDirectory' directory in current path or any parent directory."
@@ -308,7 +314,9 @@ function Invoke-Bolt {
     }
 
     # Get the project root (parent of .build)
-    `$projectRoot = Split-Path `$buildPath -Parent
+    if (-not `$ShowVersion) {
+        `$projectRoot = Split-Path `$buildPath -Parent
+    }
 
     Write-Verbose "Project root: `$projectRoot"
     Write-Verbose "Build path: `$buildPath"
@@ -322,7 +330,7 @@ function Invoke-Bolt {
     if (`$ListTasks) { `$boltParams['ListTasks'] = `$true }
     if (`$Only) { `$boltParams['Only'] = `$true }
     if (`$Outline) { `$boltParams['Outline'] = `$true }
-    if (`$TaskDirectory -ne '.build') { `$boltParams['TaskDirectory'] = `$TaskDirectory }
+    if (`$PSBoundParameters.ContainsKey('TaskDirectory')) { `$boltParams['TaskDirectory'] = `$TaskDirectory }
     if (`$NewTask) { `$boltParams['NewTask'] = `$NewTask }
     if (`$ShowVersion) { `$boltParams['ShowVersion'] = `$true }
     if (`$ValidateTasks) { `$boltParams['ValidateTasks'] = `$true }
@@ -348,9 +356,10 @@ function Invoke-Bolt {
         } catch [System.Management.Automation.ParameterBindingException] {
             # bolt.ps1 rejected the parameter combination (for example a task name with
             # -AddVariable). That error sets no exit code and `$? stays true, so a CI step
-            # would pass. Fail the way .\bolt.ps1 does.
-            Write-Error -Message `$_.Exception.Message -ErrorAction Continue
-            exit 1
+            # would pass. Throw, so pwsh -File and -Command exit 1. Do not call exit: it would
+            # close an interactive console, while a throw only stops the command and the caller
+            # can catch it.
+            throw
         }
 
         # Propagate exit code

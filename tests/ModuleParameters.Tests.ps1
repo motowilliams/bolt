@@ -124,6 +124,23 @@ Describe "bolt -ShowVersion in the module" -Tag "Core", "Module" {
         $r.ExitCode | Should -Not -Be 0
         $r.Output | Should -Not -Match 'Bolt 0\.0\.0-dev'
     }
+
+    # An explicit -TaskDirectory counts as another parameter, even when it equals the default
+    It "fails, like bolt.ps1, when it is combined with an explicit -TaskDirectory .build" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -ShowVersion -TaskDirectory .build'
+
+        $r.ExitCode | Should -Not -Be 0
+        $r.Output | Should -Not -Match 'Bolt 0\.0\.0-dev'
+    }
+
+    # Outside a project the .build search must not hide bolt.ps1's own error
+    It "fails with the parameter-set error, not the missing .build message, outside a project" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:NotAProject -Command 'bolt -ShowVersion -ListTasks'
+
+        $r.ExitCode | Should -Not -Be 0
+        $r.Output | Should -Not -Match 'Could not find'
+        $r.Output | Should -Not -Match 'Bolt 0\.0\.0-dev'
+    }
 }
 
 Describe "Exit codes in the module match bolt.ps1" -Tag "Core", "Module" {
@@ -143,6 +160,17 @@ Describe "Exit codes in the module match bolt.ps1" -Tag "Core", "Module" {
         $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command 'bolt -AddVariable'
 
         $r.ExitCode | Should -Be 1
+    }
+
+    # exit would close an interactive console, so a rejected call must throw instead. A caller
+    # can then catch it and carry on, while a CI step (pwsh -File or -Command) still gets exit 1.
+    It "throws on a rejected parameter combination, so the caller can carry on" {
+        $r = Invoke-ModuleBolt -WorkingDirectory $script:Project -Command "try { bolt hello -Name x } catch { 'CAUGHT' + 'YES' }; 'ALIVE' + 'YES'"
+
+        # The markers are built at run time: PowerShell echoes the source line in its error text
+        $r.Output | Should -Match 'CAUGHTYES'
+        $r.Output | Should -Match 'ALIVEYES'
+        $r.ExitCode | Should -Be 0
     }
 
     It "exits 0 for a task that succeeds" {
