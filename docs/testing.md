@@ -44,6 +44,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
   - Tag: `Core`
 
+- **`tests/ModuleParameters.Tests.ps1`** - parameters of the generated module command
+  - Builds the module into a scratch folder and runs `bolt` in child `pwsh` processes: `-ShowVersion` (inside and outside a project, and the version stamped by the release build), `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable`
+  - Tag: `Core`, `Module`
+
 - **`tests/TaskArguments.Tests.ps1`** - arguments after the task names
   - Runs `bolt.ps1` in child `pwsh` processes with a probe task: a named argument (`-Environment`, `--force`, before or after the task names, on a core task) stops Bolt before any task or dependency runs, while a plain string or `-1` still reaches the task
   - Tag: `Core`

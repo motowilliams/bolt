@@ -65,7 +65,10 @@ Bolt uses PowerShell parameter sets to provide a clean, validated interface with
 9. **ShowVersion** - For checking which Bolt is installed:
    ```powershell
    .\bolt.ps1 -ShowVersion                     # prints "Bolt <version>"; a checkout prints "Bolt 0.0.0-dev"
+   bolt -ShowVersion                           # the same, from the installed module; works outside a project
    ```
+
+   The module command also takes `-ValidateTasks`, `-ListVariables`, `-AddVariable -Name <name> -Value <value>` and `-RemoveVariable -VariableName <name>`, and passes them to its copy of `bolt.ps1`.
 
 **For module installation and uninstallation, use the separate `New-BoltModule.ps1` script:**
 

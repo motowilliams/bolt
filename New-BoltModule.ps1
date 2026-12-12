@@ -230,6 +230,22 @@ function Invoke-Bolt {
         Override the default .build directory name
     .PARAMETER NewTask
         Create a new task file
+    .PARAMETER ValidateTasks
+        Check every task file and bolt.settings.json, and print a report
+    .PARAMETER ListVariables
+        Show the built-in and user-defined variables tasks receive as `$BoltConfig
+    .PARAMETER AddVariable
+        Add or change a variable in bolt.settings.json. Use with -Name and -Value
+    .PARAMETER Name
+        The variable name for -AddVariable
+    .PARAMETER Value
+        The variable value for -AddVariable
+    .PARAMETER RemoveVariable
+        Remove a variable from bolt.settings.json. Use with -VariableName
+    .PARAMETER VariableName
+        The variable name for -RemoveVariable
+    .PARAMETER ShowVersion
+        Print the Bolt version and exit. Works outside a project
     .PARAMETER Arguments
         Additional arguments to pass to tasks
     #>
@@ -249,9 +265,32 @@ function Invoke-Bolt {
 
         [string]`$NewTask,
 
+        [switch]`$ValidateTasks,
+
+        [switch]`$ListVariables,
+
+        [switch]`$AddVariable,
+
+        [string]`$Name,
+
+        [AllowEmptyString()]
+        [string]`$Value,
+
+        [switch]`$RemoveVariable,
+
+        [string]`$VariableName,
+
+        [switch]`$ShowVersion,
+
         [Parameter(ValueFromRemainingArguments)]
         [string[]]`$Arguments
     )
+
+    # -ShowVersion needs no project, so answer it before looking for a .build folder
+    if (`$ShowVersion) {
+        & (Join-Path `$PSScriptRoot "bolt.ps1") -ShowVersion
+        return
+    }
 
     # Find the project root with .build directory
     `$buildPath = Find-BuildDirectory -TaskDirectory `$TaskDirectory
@@ -280,6 +319,13 @@ function Invoke-Bolt {
     if (`$Outline) { `$boltParams['Outline'] = `$true }
     if (`$TaskDirectory -ne '.build') { `$boltParams['TaskDirectory'] = `$TaskDirectory }
     if (`$NewTask) { `$boltParams['NewTask'] = `$NewTask }
+    if (`$ValidateTasks) { `$boltParams['ValidateTasks'] = `$true }
+    if (`$ListVariables) { `$boltParams['ListVariables'] = `$true }
+    if (`$AddVariable) { `$boltParams['AddVariable'] = `$true }
+    if (`$PSBoundParameters.ContainsKey('Name')) { `$boltParams['Name'] = `$Name }
+    if (`$PSBoundParameters.ContainsKey('Value')) { `$boltParams['Value'] = `$Value }
+    if (`$RemoveVariable) { `$boltParams['RemoveVariable'] = `$true }
+    if (`$PSBoundParameters.ContainsKey('VariableName')) { `$boltParams['VariableName'] = `$VariableName }
     if (`$Arguments) { `$boltParams['Arguments'] = `$Arguments }
 
     # Execute bolt.ps1 from the project root directory
