@@ -204,6 +204,7 @@ Tests use tags for targeted execution:
 | `tests/security/*.Tests.ps1` | Security validation | None |
 | `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
 | `tests/NewTaskHint.Tests.ps1` | `-NewTask` next steps and tab completion (child `pwsh`) | None |
+| `tests/ModuleParameters.Tests.ps1` | Parameters of the generated module command, built in a scratch folder (child `pwsh`) | None |
 | `tests/TaskArguments.Tests.ps1` | Named arguments after task names are rejected (child `pwsh`) | None |
 | `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH) | POSIX `sh` (skipped when absent) |
 | `tests/Namespaces.Tests.ps1` | Multi-namespace task discovery and shared module auto-import | None |

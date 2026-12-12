@@ -230,6 +230,22 @@ function Invoke-Bolt {
         Override the default .build directory name
     .PARAMETER NewTask
         Create a new task file
+    .PARAMETER ValidateTasks
+        Check every task file and bolt.settings.json, and print a report
+    .PARAMETER ListVariables
+        Show the built-in and user-defined variables tasks receive as `$BoltConfig
+    .PARAMETER AddVariable
+        Add or change a variable in bolt.settings.json. Use with -Name and -Value
+    .PARAMETER Name
+        The variable name for -AddVariable
+    .PARAMETER Value
+        The variable value for -AddVariable
+    .PARAMETER RemoveVariable
+        Remove a variable from bolt.settings.json. Use with -VariableName
+    .PARAMETER VariableName
+        The variable name for -RemoveVariable
+    .PARAMETER ShowVersion
+        Print the Bolt version and exit. Works outside a project
     .PARAMETER Arguments
         Additional arguments to pass to tasks
     #>
@@ -249,12 +265,46 @@ function Invoke-Bolt {
 
         [string]`$NewTask,
 
+        [switch]`$ValidateTasks,
+
+        [switch]`$ListVariables,
+
+        [switch]`$AddVariable,
+
+        [string]`$Name,
+
+        [AllowEmptyString()]
+        [string]`$Value,
+
+        [switch]`$RemoveVariable,
+
+        [string]`$VariableName,
+
+        [switch]`$ShowVersion,
+
         [Parameter(ValueFromRemainingArguments)]
         [string[]]`$Arguments
     )
 
-    # Find the project root with .build directory
-    `$buildPath = Find-BuildDirectory -TaskDirectory `$TaskDirectory
+    # -ShowVersion needs no project, so answer it before looking for a .build folder. Only when
+    # it is the only parameter (common parameters such as -Verbose do not count): bolt.ps1 does
+    # not allow it together with anything else, so a combined call goes on to bolt.ps1, which
+    # reports the error the way the script does.
+    `$commonParameterNames = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+    `$otherParameters = @(`$PSBoundParameters.Keys | Where-Object -FilterScript { `$_ -ne 'ShowVersion' -and `$_ -notin `$commonParameterNames })
+    if (`$ShowVersion -and `$otherParameters.Count -eq 0) {
+        & (Join-Path `$PSScriptRoot "bolt.ps1") -ShowVersion
+        return
+    }
+
+    # Find the project root with .build directory. -ShowVersion combined with other parameters
+    # needs no project: skip the search so bolt.ps1 reports its own parameter-set error.
+    if (`$ShowVersion) {
+        `$buildPath = (Get-Location).Path
+        `$projectRoot = `$buildPath
+    } else {
+        `$buildPath = Find-BuildDirectory -TaskDirectory `$TaskDirectory
+    }
 
     if (-not `$buildPath) {
         Write-Error "Could not find '`$TaskDirectory' directory in current path or any parent directory."
@@ -264,7 +314,9 @@ function Invoke-Bolt {
     }
 
     # Get the project root (parent of .build)
-    `$projectRoot = Split-Path `$buildPath -Parent
+    if (-not `$ShowVersion) {
+        `$projectRoot = Split-Path `$buildPath -Parent
+    }
 
     Write-Verbose "Project root: `$projectRoot"
     Write-Verbose "Build path: `$buildPath"
@@ -278,8 +330,16 @@ function Invoke-Bolt {
     if (`$ListTasks) { `$boltParams['ListTasks'] = `$true }
     if (`$Only) { `$boltParams['Only'] = `$true }
     if (`$Outline) { `$boltParams['Outline'] = `$true }
-    if (`$TaskDirectory -ne '.build') { `$boltParams['TaskDirectory'] = `$TaskDirectory }
+    if (`$PSBoundParameters.ContainsKey('TaskDirectory')) { `$boltParams['TaskDirectory'] = `$TaskDirectory }
     if (`$NewTask) { `$boltParams['NewTask'] = `$NewTask }
+    if (`$ShowVersion) { `$boltParams['ShowVersion'] = `$true }
+    if (`$ValidateTasks) { `$boltParams['ValidateTasks'] = `$true }
+    if (`$ListVariables) { `$boltParams['ListVariables'] = `$true }
+    if (`$AddVariable) { `$boltParams['AddVariable'] = `$true }
+    if (`$PSBoundParameters.ContainsKey('Name')) { `$boltParams['Name'] = `$Name }
+    if (`$PSBoundParameters.ContainsKey('Value')) { `$boltParams['Value'] = `$Value }
+    if (`$RemoveVariable) { `$boltParams['RemoveVariable'] = `$true }
+    if (`$PSBoundParameters.ContainsKey('VariableName')) { `$boltParams['VariableName'] = `$VariableName }
     if (`$Arguments) { `$boltParams['Arguments'] = `$Arguments }
 
     # Execute bolt.ps1 from the project root directory
@@ -291,7 +351,16 @@ function Invoke-Bolt {
         `$env:BOLT_PROJECT_ROOT = `$projectRoot
 
         # Execute bolt.ps1 with proper parameter splatting
-        & `$boltScriptPath @boltParams
+        try {
+            & `$boltScriptPath @boltParams
+        } catch [System.Management.Automation.ParameterBindingException] {
+            # bolt.ps1 rejected the parameter combination (for example a task name with
+            # -AddVariable). That error sets no exit code and `$? stays true, so a CI step
+            # would pass. Throw, so pwsh -File and -Command exit 1. Do not call exit: it would
+            # close an interactive console, while a throw only stops the command and the caller
+            # can catch it.
+            throw
+        }
 
         # Propagate exit code
         if (`$LASTEXITCODE -ne 0 -and `$null -ne `$LASTEXITCODE) {
