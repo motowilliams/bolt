@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.17.0] - 2026-12-12
+## [0.17.0] - 2026-12-13
 
 ### Changed
 - **CI runs on macOS**: the test matrix now includes `macos-latest` (arm64) next to Ubuntu and Windows
