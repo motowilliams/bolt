@@ -306,7 +306,6 @@ logs/
 *.temp
 temp/
 test-module/**/*
-output/Bolt/bolt.ps1
 .claude/settings.local.json
 
 worker/.wrangler/

@@ -19,10 +19,13 @@ BeforeAll {
     Set-Content -Path (Join-Path -Path $script:ProjectB -ChildPath '.build' | Join-Path -ChildPath 'Invoke-Elsewhere.ps1') -Value "# TASK: elsewhere`n# DESCRIPTION: task in project B`n# DEPENDS:`nexit 0"
 
     function Invoke-BoltChild {
+        [CmdletBinding()]
         param([string[]]$Arguments, [string]$ProjectRootVariable)
         $driver = Join-Path -Path $script:Scratch -ChildPath 'driver.ps1'
-        $set = if ($ProjectRootVariable) { "`$env:BOLT_PROJECT_ROOT = '$ProjectRootVariable'; " } else { '' }
-        Set-Content -Path $driver -Value "${set}Set-Location -Path '$($script:ProjectA)'; & .\bolt.ps1 $($Arguments -join ' ')"
+        $rootEscaped = if ($ProjectRootVariable) { $ProjectRootVariable.Replace("'", "''") } else { '' }
+        $projectEscaped = $script:ProjectA.Replace("'", "''")
+        $set = if ($ProjectRootVariable) { "`$env:BOLT_PROJECT_ROOT = '$rootEscaped'; " } else { '' }
+        Set-Content -Path $driver -Value "${set}Set-Location -Path '$projectEscaped'; & .\bolt.ps1 $($Arguments -join ' ')"
         $out = & pwsh -NoProfile -NonInteractive -File $driver 2>&1 | Out-String
         return [pscustomobject]@{ Output = ($out -replace '\s+', ' '); ExitCode = $LASTEXITCODE }
     }

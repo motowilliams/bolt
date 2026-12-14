@@ -12,6 +12,10 @@ BeforeAll {
     $script:Stamper = Join-Path -Path $script:ReleaseScripts -ChildPath 'Set-ScriptVersion.ps1'
     $script:Workflow = Join-Path -Path $script:ProjectRoot -ChildPath '.github' | Join-Path -ChildPath 'workflows' | Join-Path -ChildPath 'release.yml'
 
+    # State of the repository's own release/Bolt/bolt.ps1 before the build, to prove the build leaves it alone
+    $script:RepoStray = Join-Path -Path $script:ProjectRoot -ChildPath 'release' | Join-Path -ChildPath 'Bolt' | Join-Path -ChildPath 'bolt.ps1'
+    $script:RepoStrayBefore = if (Test-Path -Path $script:RepoStray) { (Get-Item -Path $script:RepoStray).LastWriteTimeUtc } else { $null }
+
     # One build for the file, into a hard-coded scratch folder under the temp directory
     $script:Scratch = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "bolt-relpkg-$(Get-Random)"
     New-Item -Path $script:Scratch -ItemType Directory -Force | Out-Null
@@ -67,7 +71,36 @@ Describe "Build-ReleasePackage.ps1" -Tag "Release" {
 
     It "stays inside the output directory and leaves the repository alone" {
         Test-Path -Path $script:PackageDir | Should -BeTrue -Because 'a missing package would make this test pass for nothing'
-        Test-Path -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'release' | Join-Path -ChildPath 'Bolt' | Join-Path -ChildPath 'Bolt.psm1') | Should -BeFalse
+        $after = if (Test-Path -Path $script:RepoStray) { (Get-Item -Path $script:RepoStray).LastWriteTimeUtc } else { $null }
+        $after | Should -Be $script:RepoStrayBefore -Because 'the build writes only under -OutputDirectory'
+    }
+
+    It "fails with exit 1 and names the file when a source file is missing" {
+        $src = Join-Path -Path $script:Scratch -ChildPath 'src-missing'
+        $out = Join-Path -Path $script:Scratch -ChildPath 'out-missing'
+        New-Item -Path $src -ItemType Directory -Force | Out-Null
+        foreach ($name in (Get-ChildItem -Path $script:PackageDir -File -Force).Name) {
+            Copy-Item -Path (Join-Path -Path $script:PackageDir -ChildPath $name) -Destination $src
+        }
+        Remove-Item -Path (Join-Path -Path $src -ChildPath 'LICENSE')
+        Test-Path -Path (Join-Path -Path $src -ChildPath 'bolt.ps1') | Should -BeTrue -Because 'the scratch source must be a real copy'
+
+        $text = & pwsh -NoProfile -NonInteractive -File $script:Builder -Version '9.8.7' -OutputDirectory $out -SourceRoot $src 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 1
+        ($text -replace '\s+', ' ') | Should -Match 'missing: LICENSE'
+        Test-Path -Path (Join-Path -Path $out -ChildPath 'Bolt') | Should -BeFalse -Because 'a failed build leaves no partial package'
+    }
+
+    It "removes leftover files from an earlier build in the same output directory" {
+        $out = Join-Path -Path $script:Scratch -ChildPath 'out-stale'
+        $stale = Join-Path -Path $out -ChildPath 'Bolt'
+        New-Item -Path $stale -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path -Path $stale -ChildPath 'Bolt.psm1') -Value 'stale'
+
+        & pwsh -NoProfile -NonInteractive -File $script:Builder -Version '9.8.7' -OutputDirectory $out 2>&1 | Out-Null
+        $LASTEXITCODE | Should -Be 0
+        Test-Path -Path (Join-Path -Path $stale -ChildPath 'bolt.ps1') | Should -BeTrue -Because 'the new build must exist'
+        Test-Path -Path (Join-Path -Path $stale -ChildPath 'Bolt.psm1') | Should -BeFalse -Because 'Create-Archive would zip a leftover file'
     }
 }
 
