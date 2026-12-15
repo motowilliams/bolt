@@ -22,8 +22,8 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/InstallScript.Tests.ps1`** - `install.sh` tests
   - Runs the script with a fake `pwsh` on PATH
-  - Covers PowerShell missing, the download URL, running without a terminal, and exit codes
-  - Skipped when no POSIX `sh` is available
+  - Covers PowerShell missing, the download URL, running without a terminal, terminal handling (passes `/dev/tty` to `pwsh` in a pseudo-terminal via util-linux or BSD `script`, leaves stdin on the pipe with `setsid`, and keeps the pipe when `CI` is non-empty or `BOLT_INSTALL_DEFAULTS=1` while still using the terminal when `CI` is empty or `BOLT_INSTALL_DEFAULTS=0`), and exit codes
+  - Skipped when no POSIX `sh` is available; the terminal and opt-out tests skip on Windows (and the `setsid` guard skips on macOS, which has no `setsid`)
   - Tag: `Core`, `InstallScript`
 
 - **`tests/Version.Tests.ps1`** - script version tests
@@ -32,7 +32,7 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
   - Mocks GitHub's release lookup and downloads, and uses a real zip with a real checksum
-  - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, the settings-schema and sample-task prompts, an existing `bolt.ps1` file, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
+  - Covers the latest-release lookup, extraction, cleanup, a checksum mismatch, the settings-schema and sample-task prompts, taking the defaults without calling `Read-Host` when `CI` is non-empty or `BOLT_INSTALL_DEFAULTS=1` (and still asking when `CI` is empty or `BOLT_INSTALL_DEFAULTS` is `0` or empty), an existing `bolt.ps1` file, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
   - Tag: `Core`, `Installer`
 
 - **`tests/InstallProgress.Tests.ps1`** - `install.ps1` progress-bar suppression

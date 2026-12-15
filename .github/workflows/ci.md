@@ -205,12 +205,12 @@ Tests use tags for targeted execution:
 |----------|---------|--------------|
 | `tests/bolt.Tests.ps1` | Core Bolt orchestration | None |
 | `tests/security/*.Tests.ps1` | Security validation | None |
-| `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
+| `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer, prompts and `CI`/`BOLT_INSTALL_DEFAULTS` opt-out (GitHub mocked) | None |
 | `tests/InstallProgress.Tests.ps1` | `install.ps1` silences progress bars and restores `$ProgressPreference` (GitHub mocked) | None |
 | `tests/NewTaskHint.Tests.ps1` | `-NewTask` next steps and tab completion (child `pwsh`) | None |
 | `tests/NoModule.Tests.ps1` | `bolt.ps1` ignores `BOLT_PROJECT_ROOT` and does not mention a module (ADR 0009; child `pwsh`) | None |
 | `tests/TaskArguments.Tests.ps1` | Named arguments after task names are rejected (child `pwsh`) | None |
-| `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH) | POSIX `sh` (skipped when absent) |
+| `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH, `/dev/tty` pty, `setsid` and `CI`/`BOLT_INSTALL_DEFAULTS` opt-out) | POSIX `sh` (skipped when absent); pty/`setsid` tests skip on Windows (and `setsid` skips on macOS) |
 | `tests/Namespaces.Tests.ps1` | Multi-namespace task discovery and shared module auto-import | None |
 | `tests/SettingsSchema.Tests.ps1` | `bolt.settings.json` checked against the schema | None |
 | `tests/Variables.Tests.ps1` | Variable system: CLI commands, config injection, cache invalidation | Some tests carry the `Bicep-Tasks` tag |

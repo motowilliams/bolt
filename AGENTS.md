@@ -60,7 +60,7 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 ## 6. The installers and the Worker
 
 - `install.ps1` runs through `irm ... | iex` in the caller's own session. So it never calls `exit`, has no `param` block, does not change `$ErrorActionPreference`, uses ASCII only (`iex` turns other characters into `?`), and fails with `throw`. Its header explains why.
-- `install.sh` is for curl and wget users. It checks for `pwsh` and runs `install.ps1` through it. When a terminal can be opened, pwsh reads from it, so the two questions wait for an answer as on Windows. With no terminal (CI, containers), the installer takes the defaults. CI runs `shellcheck` on it.
+- `install.sh` is for curl and wget users. It checks for `pwsh` and runs `install.ps1` through it. When `CI` is empty, `BOLT_INSTALL_DEFAULTS` is not `1`, and a terminal can be opened, it passes `/dev/tty` as stdin to `pwsh`; with no terminal, stdin stays on the pipe. Both installers take the defaults without asking when `CI` is non-empty or `BOLT_INSTALL_DEFAULTS=1`. CI runs `shellcheck` on it.
 - A Cloudflare Worker (`worker/`, deployed by `worker.yml`) sends `install.ps1` to PowerShell user agents and `install.sh` to curl and wget. Everything else goes to the docs site.
 - The Worker's live tests (`worker/integration/live.integration.js`) look for marker text in the first lines of both installers (`PS1_MARKER`, `SH_MARKER`). If you change that header text, change the markers in the same PR.
 
