@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-15
+
 ### Fixed
 - **The installer no longer draws progress bars**: `install.ps1` sets `$ProgressPreference` to `SilentlyContinue` while it runs, stopping the progress-bar cursor-home sequences seen under `curl ... | sh`
   - Applies while it checks GitHub for the latest release, downloads the archive and checksum, extracts `bolt.ps1` and removes its temp folder
@@ -1046,7 +1048,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/motowilliams/bolt/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/motowilliams/bolt/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/motowilliams/bolt/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/motowilliams/bolt/compare/v0.16.0...v0.17.0
