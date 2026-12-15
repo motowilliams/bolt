@@ -18,13 +18,14 @@ Significant design decisions are recorded as short ADRs in [`docs/adr/`](docs/ad
 
 ## Getting Started
 
-1. **Fork and clone** the repository
-2. **Install prerequisites**:
+1. **Comment on the issue first**: Before you start work on an open issue, leave a short comment saying you are taking it. Maintainers can then tell you if someone is already working on it.
+2. **Fork and clone** the repository
+3. **Install prerequisites**:
    - PowerShell 7.0+
    - Azure Bicep CLI (optional, for testing Bicep starter package): `winget install Microsoft.Bicep`
-3. **Make your changes** following the guidelines below
-4. **Test locally**: Run `.\bolt.ps1 build` to ensure everything works
-5. **Submit a pull request**
+4. **Make your changes** following the guidelines below
+5. **Test locally**: Run `.\bolt.ps1 build` to ensure everything works
+6. **Submit a pull request**
 
 ## Development Guidelines
 
