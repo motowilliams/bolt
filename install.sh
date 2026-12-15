@@ -30,6 +30,14 @@ if ! command -v pwsh >/dev/null 2>&1; then
     exit 1
 fi
 
+# Under `curl ... | sh` the input of this script is the pipe from curl, so pwsh could not
+# read the answers to its questions. When a terminal can be opened, pwsh reads from it, as
+# on Windows. With no terminal (CI, containers), the input stays as it is and the installer
+# takes its defaults.
 # The single quotes are deliberate: PowerShell expands $env:BOLT_INSTALL_URL, not sh.
+if (: </dev/tty) 2>/dev/null; then
+    # shellcheck disable=SC2016
+    exec pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex' </dev/tty
+fi
 # shellcheck disable=SC2016
 exec pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex'

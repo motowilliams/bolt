@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`curl ... | sh` can answer the installer's questions on Linux and macOS**: `install.sh` gives pwsh the terminal as its input when one can be opened, so the two questions wait for an answer, as on Windows
+  - With no terminal (CI, containers), the input stays as it is and the installer takes its defaults
+
 ## [0.18.1] - 2026-12-14
 
 ### Fixed
