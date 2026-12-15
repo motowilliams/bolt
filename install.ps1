@@ -118,7 +118,7 @@ try {
     # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next
     # to it, and editors use it for hints. Older releases do not ship one, and a file already
     # here is left alone. Only an answer of n or no skips it: an empty answer, or no terminal
-    # to ask on (CI, `curl ... | sh`), installs it.
+    # to ask on (CI, containers), installs it.
     $schemaPath = Join-Path -Path $PWD -ChildPath "bolt.settings.schema.json"
     $schemaSource = Get-ChildItem -Path $unpackPath -Filter "bolt.settings.schema.json" -Recurse -File | Select-Object -First 1
     if ($schemaSource -and -not (Test-Path -Path $schemaPath)) {
@@ -146,7 +146,7 @@ try {
     }
 
     # Offer a starter task directory. Skip the question when .build exists, and treat
-    # no answer (or no terminal to ask on) as no.
+    # no answer (or no terminal to ask on: CI, containers) as no.
     $buildPath = Join-Path -Path $PWD -ChildPath ".build"
     $createdTask = $false
     if (Test-Path -Path $buildPath) {
