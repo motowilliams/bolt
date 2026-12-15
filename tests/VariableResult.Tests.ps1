@@ -179,3 +179,47 @@ Describe "A failed save makes -AddVariable and -RemoveVariable exit 1 (#192)" -T
         $result.Output | Should -Not -Match 'removed successfully'
     }
 }
+
+Describe "A save that returns false without throwing makes the switches exit 1 (#192)" -Tag "Core", "Variables" {
+
+    # bolt.ps1 runs with ErrorAction Stop by default, so a failed save throws and the caller's catch
+    # exits 1. With -ErrorAction Continue, Save-BoltConfigFile writes its error and returns $false
+    # instead, and Add-BoltVariable and Remove-BoltVariable return $false. The callers must still exit 1.
+    BeforeAll {
+        function New-ContinueReadOnlyProject {
+            [CmdletBinding()]
+            param()
+            $project = New-VariableProject -SettingsJson '{ "Keep": "1", "Gone": "2" }'
+            $path = Join-Path -Path $project -ChildPath 'bolt.settings.json'
+            Set-ItemProperty -Path $path -Name IsReadOnly -Value $true
+            $canWrite = $true
+            try { Add-Content -Path $path -Value ' ' -ErrorAction Stop } catch { $canWrite = $false }
+            [PSCustomObject]@{ Project = $project; CanWrite = $canWrite }
+        }
+    }
+
+    It "-AddVariable -ErrorAction Continue exits 1 when the settings file cannot be saved" {
+        $case = New-ContinueReadOnlyProject
+        if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
+        $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-AddVariable', '-Name', 'Added', '-Value', 'yes', '-ErrorAction', 'Continue')
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Not -Match 'added successfully'
+        @($result.Lines | Where-Object { $_ -in @('True', 'False') }).Count | Should -Be 0
+    }
+
+    It "-RemoveVariable -ErrorAction Continue exits 1 when the settings file cannot be saved" {
+        $case = New-ContinueReadOnlyProject
+        if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
+        $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-RemoveVariable', '-VariableName', 'Gone', '-ErrorAction', 'Continue')
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Not -Match 'removed successfully'
+        @($result.Lines | Where-Object { $_ -in @('True', 'False') }).Count | Should -Be 0
+    }
+
+    It "-RemoveVariable -ErrorAction Continue still exits 1 for a missing name" {
+        $project = New-VariableProject -SettingsJson '{ "Keep": "1" }'
+        $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'nope', '-ErrorAction', 'Continue')
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Not -Match 'removed successfully'
+    }
+}

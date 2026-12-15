@@ -2472,15 +2472,23 @@ if ($PSCmdlet.ParameterSetName -eq 'AddVariable') {
     Write-Host "Adding variable: $Name = $Value" -ForegroundColor Cyan
 
     try {
-        Add-BoltVariable -Name $Name -Value $Value -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
-        Write-Host "✓ Variable '$Name' added successfully" -ForegroundColor Green
-        Write-Host "  Run '.\bolt.ps1 -ListVariables' to see all variables" -ForegroundColor Gray
-        exit 0
+        # Capture the result: it tells whether the file was saved, and must not reach the output
+        $added = Add-BoltVariable -Name $Name -Value $Value -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
     }
     catch {
         Write-Error "Failed to add variable: $_"
         exit 1
     }
+
+    # Add-BoltVariable returns $false when the save fails without throwing (for example with -ErrorAction Continue)
+    if ($added -ne $true) {
+        Write-Error "Failed to add variable '$Name': the settings file was not saved" -ErrorAction Continue
+        exit 1
+    }
+
+    Write-Host "✓ Variable '$Name' added successfully" -ForegroundColor Green
+    Write-Host "  Run '.\bolt.ps1 -ListVariables' to see all variables" -ForegroundColor Gray
+    exit 0
 }
 
 # Handle RemoveVariable parameter set
@@ -2488,15 +2496,23 @@ if ($PSCmdlet.ParameterSetName -eq 'RemoveVariable') {
     Write-Host "Removing variable: $VariableName" -ForegroundColor Cyan
 
     try {
-        Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
-        Write-Host "✓ Variable '$VariableName' removed successfully" -ForegroundColor Green
-        Write-Host "  Run '.\bolt.ps1 -ListVariables' to see remaining variables" -ForegroundColor Gray
-        exit 0
+        # Capture the result: it tells whether the variable was removed, and must not reach the output
+        $removed = Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
     }
     catch {
         Write-Error "Failed to remove variable: $_"
         exit 1
     }
+
+    # Remove-BoltVariable returns $false when the name does not exist or the save fails without throwing
+    if ($removed -ne $true) {
+        Write-Error "Failed to remove variable '$VariableName': it does not exist, or the settings file was not saved" -ErrorAction Continue
+        exit 1
+    }
+
+    Write-Host "✓ Variable '$VariableName' removed successfully" -ForegroundColor Green
+    Write-Host "  Run '.\bolt.ps1 -ListVariables' to see remaining variables" -ForegroundColor Gray
+    exit 0
 }
 
 # Handle ValidateTasks parameter set
