@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The installer no longer garbles the terminal under `curl ... | sh`**: the cursor no longer jumps to the top of the screen at the first question
+  - The installer draws no progress bars while it downloads, extracts and cleans up
+  - It puts back your own `$ProgressPreference` when it ends, also when the install fails
+
 ## [0.18.1] - 2026-12-14
 
 ### Fixed
