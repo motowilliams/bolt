@@ -46,10 +46,17 @@ if (Test-Path -Path $boltPath) {
 # GitHub's "latest" is the newest release that is neither a draft nor a prerelease
 Write-Host "Finding the latest Bolt release..." -ForegroundColor Cyan
 
+# Progress bars draw at the top of the screen when stdin is not a terminal (`curl ... | sh`),
+# which garbles the output (#198). So no progress while the installer works. This runs in the
+# caller's session, so each finally below puts the caller's own value back.
+$callerProgressPreference = $ProgressPreference
 try {
+    $ProgressPreference = 'SilentlyContinue'
     $release = Invoke-RestMethod -Uri "$ProjectUri/releases/latest" -ErrorAction Stop
 } catch {
     throw "Failed to fetch the latest release from GitHub ($ProjectUri/releases/latest): $_"
+} finally {
+    $ProgressPreference = $callerProgressPreference
 }
 
 if (-not $release) {
@@ -74,6 +81,7 @@ $tempDir = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "bolt-do
 New-Item -Path $tempDir -ItemType Directory -Force | Out-Null
 
 try {
+    $ProgressPreference = 'SilentlyContinue'
     $zipPath = Join-Path -Path $tempDir -ChildPath $zipAsset.name
     Write-Host "`nDownloading $($zipAsset.name)..." -ForegroundColor Cyan
     try {
@@ -180,4 +188,5 @@ try {
             Write-Host "`nWARNING: Could not remove the temporary directory: $tempDir" -ForegroundColor Yellow
         }
     }
+    $ProgressPreference = $callerProgressPreference
 }
