@@ -59,13 +59,28 @@ Describe "install.ps1 progress bars (#198)" -Tag "Core", "Installer" {
             RealRemoveItem    = Get-Command -Name Remove-Item -CommandType Cmdlet | Select-Object -First 1
         }
 
+        # Mode picks what the release lookup does: ok, throw, null (no release) or nozip (no zip asset)
+        $global:BoltProgressTestState.ReleaseMode = 'ok'
         Mock Invoke-RestMethod {
-            [PSCustomObject]@{
-                name = 'v9.9.9'; prerelease = $false; updated_at = '2026-12-01T00:00:00Z'
-                assets = @(
-                    @{ name = 'Bolt-v9.9.9.zip'; browser_download_url = 'https://example.test/Bolt-v9.9.9.zip' },
-                    @{ name = 'Bolt-v9.9.9.zip.sha256'; browser_download_url = 'https://example.test/Bolt-v9.9.9.zip.sha256' }
-                )
+            $global:BoltProgressTestState.Recorded.Add("Invoke-RestMethod=$ProgressPreference")
+            switch ($global:BoltProgressTestState.ReleaseMode) {
+                'throw' { throw 'simulated network failure' }
+                'null'  { return $null }
+                'nozip' {
+                    return [PSCustomObject]@{
+                        name = 'v9.9.9'; prerelease = $false; updated_at = '2026-12-01T00:00:00Z'
+                        assets = @(@{ name = 'Bolt-v9.9.9.zip.sha256'; browser_download_url = 'https://example.test/Bolt-v9.9.9.zip.sha256' })
+                    }
+                }
+                default {
+                    return [PSCustomObject]@{
+                        name = 'v9.9.9'; prerelease = $false; updated_at = '2026-12-01T00:00:00Z'
+                        assets = @(
+                            @{ name = 'Bolt-v9.9.9.zip'; browser_download_url = 'https://example.test/Bolt-v9.9.9.zip' },
+                            @{ name = 'Bolt-v9.9.9.zip.sha256'; browser_download_url = 'https://example.test/Bolt-v9.9.9.zip.sha256' }
+                        )
+                    }
+                }
             }
         }
         Mock Invoke-WebRequest {
@@ -78,14 +93,14 @@ Describe "install.ps1 progress bars (#198)" -Tag "Core", "Installer" {
         }
         Mock Expand-Archive {
             $global:BoltProgressTestState.Recorded.Add("Expand-Archive=$ProgressPreference")
-            & $global:BoltProgressTestState.RealExpandArchive -Path $Path -DestinationPath $DestinationPath
+            & $global:BoltProgressTestState.RealExpandArchive -Path $Path -DestinationPath $DestinationPath -ErrorAction $ErrorActionPreference
         }
         # Only the installer's own temporary folder counts, so other Remove-Item calls are not recorded
         Mock Remove-Item {
             if ("$Path" -like '*bolt-download-*') {
                 $global:BoltProgressTestState.Recorded.Add("Remove-Item=$ProgressPreference")
             }
-            & $global:BoltProgressTestState.RealRemoveItem -Path $Path -Recurse:$Recurse -Force:$Force
+            & $global:BoltProgressTestState.RealRemoveItem -Path $Path -Recurse:$Recurse -Force:$Force -ErrorAction $ErrorActionPreference
         }
         Mock Read-Host { '' }
     }
@@ -94,12 +109,29 @@ Describe "install.ps1 progress bars (#198)" -Tag "Core", "Installer" {
         Pop-Location
     }
 
-    It "silences progress while it downloads, extracts and cleans up" {
-        # A script block with dot-sourcing shares its scope with the script, as iex does
-        & { $ProgressPreference = 'Continue'; . $script:InstallScript *> $null }
+    BeforeAll {
+        # Runs install.ps1 the way iex does (dot-sourced, so it shares the caller's scope) with the
+        # caller's ProgressPreference set to $Caller. Returns that preference as it is afterwards and
+        # the message of the error the installer threw, if any.
+        function Invoke-InstallerAsCaller {
+            [CmdletBinding()]
+            param([string]$Caller)
+
+            & {
+                $ProgressPreference = $Caller
+                $message = $null
+                try { . $script:InstallScript *> $null } catch { $message = $_.Exception.Message }
+                @{ After = $ProgressPreference; Message = $message }
+            }
+        }
+    }
+
+    It "silences progress while it looks up, downloads, extracts and cleans up" {
+        Invoke-InstallerAsCaller -Caller 'Continue' | Out-Null
 
         $recorded = @($global:BoltProgressTestState.Recorded)
-        # The three commands that can draw a progress bar must all have been called
+        # Every command that can draw a progress bar must have been called...
+        @($recorded | Where-Object { $_ -like 'Invoke-RestMethod=*' }).Count | Should -Be 1
         @($recorded | Where-Object { $_ -like 'Invoke-WebRequest=*' }).Count | Should -BeGreaterThan 0
         @($recorded | Where-Object { $_ -like 'Expand-Archive=*' }).Count | Should -Be 1
         @($recorded | Where-Object { $_ -like 'Remove-Item=*' }).Count | Should -BeGreaterThan 0
@@ -107,22 +139,40 @@ Describe "install.ps1 progress bars (#198)" -Tag "Core", "Installer" {
         @($recorded | Where-Object { $_ -notlike '*=SilentlyContinue' }) | Should -BeNullOrEmpty
     }
 
-    It "puts the caller's ProgressPreference back when it ends" {
-        $after = & { $ProgressPreference = 'Continue'; . $script:InstallScript *> $null; $ProgressPreference }
+    # Stop is a valid caller value: the installer must not let it reach the progress-drawing commands
+    It "puts the caller's ProgressPreference <Caller> back when it ends" -ForEach @(
+        @{ Caller = 'Continue' }, @{ Caller = 'Stop' }, @{ Caller = 'SilentlyContinue' }
+    ) {
+        $result = Invoke-InstallerAsCaller -Caller $Caller
 
-        $after | Should -Be 'Continue'
+        $result.Message | Should -BeNullOrEmpty
+        $result.After | Should -Be $Caller
     }
 
-    It "puts the caller's ProgressPreference back when the install fails" {
+    It "puts the caller's ProgressPreference <Caller> back when the checksum fails, and says so" -ForEach @(
+        @{ Caller = 'Continue' }, @{ Caller = 'Stop' }
+    ) {
         $global:BoltProgressTestState.Sha = Join-Path -Path $script:TempRoot -ChildPath 'bad.sha256'
         Set-Content -Path $global:BoltProgressTestState.Sha -Value "$('0' * 64)  Bolt-v9.9.9.zip"
 
-        $after = & {
-            $ProgressPreference = 'Continue'
-            try { . $script:InstallScript *> $null } catch { Write-Verbose "expected: $_" }
-            $ProgressPreference
-        }
+        $result = Invoke-InstallerAsCaller -Caller $Caller
 
-        $after | Should -Be 'Continue'
+        $result.Message | Should -Match 'SHA256 checksum validation failed'
+        $result.After | Should -Be $Caller
+    }
+
+    # These stop the installer before the download, after the release lookup
+    It "puts the caller's ProgressPreference <Caller> back when the release lookup fails (<Mode>)" -ForEach @(
+        @{ Mode = 'throw'; Caller = 'Continue'; Expected = 'Failed to fetch the latest release' }
+        @{ Mode = 'throw'; Caller = 'Stop'; Expected = 'Failed to fetch the latest release' }
+        @{ Mode = 'null'; Caller = 'Stop'; Expected = 'No releases found' }
+        @{ Mode = 'nozip'; Caller = 'Stop'; Expected = 'No zip file found' }
+    ) {
+        $global:BoltProgressTestState.ReleaseMode = $Mode
+
+        $result = Invoke-InstallerAsCaller -Caller $Caller
+
+        $result.Message | Should -Match $Expected
+        $result.After | Should -Be $Caller
     }
 }
