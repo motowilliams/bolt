@@ -14,7 +14,9 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 
 ## 2. Do only what was asked
 
-- Do not run commands in the user's own environments (a WSL distro, a container, another machine, their home directory) unless they ask. Offering is fine.
+- Do not run commands in the user's own environments (their existing containers, another machine, their home directory) unless they ask. Offering is fine.
+- Never run anything in the user's WSL distro. This avoids any greedy cleanup that could reach their Linux files. That means no `wsl.exe`, and no `bash` or `sh` from the PowerShell tool, because on Windows those can resolve to WSL. Git Bash through the Bash tool, and PowerShell cmdlets, are fine.
+- For Linux checks, use a throwaway Docker container instead: your own containers only, started with `--rm`, no `--privileged`, and no host mounts except a worktree mounted read-only. Pulling images is fine. Never stop, remove or change a container, image or volume you did not create, and list what you created when you report.
 - Never run a recursive delete on a path built from a variable you have not printed and checked. For scratch work, use a hard-coded folder under the temp directory and refuse to delete anything outside it.
 - Merge a PR only when the user tells you to in the current conversation (for example "squash merge #165"). Otherwise leave merging to the user.
 - Push a release tag only after an explicit go-ahead. Preview it first with `.\New-GitTag.ps1 -WhatIf`.
@@ -69,6 +71,7 @@ Shared instructions for AI coding agents in this repo (Claude Code, Cursor, GitH
 - Fast tests: `Invoke-Pester -Tag Core`. Everything: `Invoke-Pester`, or the `Invoke-Tests.ps1` wrapper, which also finds tests under `packages/`.
 - CI runs Core, then Bicep-Tasks, then the full suite, on `ubuntu-latest`, `windows-latest` and `macos-latest`.
 - The macOS job uses `macos-latest` (arm64). The Intel Mac runner is not tested, and nobody has run `install.sh` by hand on a Mac. Say only what CI covers. That runner image has no Terraform or Go, so `ci.yml` installs them with Homebrew (see `.github/workflows/ci.md`).
+- Run local Linux checks in a throwaway Docker container (see section 2), for example `mcr.microsoft.com/powershell:7.5-ubuntu-24.04`.
 - Pester 5 traps:
   - Mock bodies cannot read `$script:` variables. Use a `$global:` table.
   - `-like` treats the backtick as its wildcard escape. Use `.StartsWith()` to match text that contains one.
