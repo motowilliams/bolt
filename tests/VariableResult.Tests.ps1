@@ -223,3 +223,77 @@ Describe "A save that returns false without throwing makes the switches exit 1 (
         $result.Output | Should -Not -Match 'removed successfully'
     }
 }
+
+Describe "The -RemoveVariable error names the reason (#192 review)" -Tag "Core", "Variables" {
+
+    It "says the name does not exist, and not that the save failed, for a missing name" {
+        $project = New-VariableProject -SettingsJson '{ "Keep": "1" }'
+        $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'nope')
+        $result.ExitCode | Should -Be 1
+        ($result.Output -replace '\s+', ' ') | Should -Match "Failed to remove variable 'nope': it does not exist"
+        $result.Output | Should -Not -Match 'could not be saved'
+        $result.Output | Should -Not -Match 'not saved' -Because 'the message must not offer both reasons'
+    }
+
+    It "says the save failed, and not that the name is missing, when the file cannot be saved (-ErrorAction Continue)" {
+        $case = New-ReadOnlyProject
+        if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
+        $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-RemoveVariable', '-VariableName', 'Gone', '-ErrorAction', 'Continue')
+        $result.ExitCode | Should -Be 1
+        ($result.Output -replace '\s+', ' ') | Should -Match "Failed to remove variable 'Gone': the settings file could not be saved"
+        $result.Output | Should -Not -Match 'does not exist'
+    }
+
+    It "still names the reason with -ErrorAction SilentlyContinue, where the save error itself is hidden" {
+        $case = New-ReadOnlyProject
+        if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
+        $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-RemoveVariable', '-VariableName', 'Gone', '-ErrorAction', 'SilentlyContinue')
+        $result.ExitCode | Should -Be 1
+        ($result.Output -replace '\s+', ' ') | Should -Match 'the settings file could not be saved'
+        $result.Output | Should -Not -Match 'removed successfully'
+    }
+}
+
+Describe "Only a real boolean True counts as success (#192 review)" -Tag "Core", "Variables" {
+
+    BeforeAll {
+        # Load Test-BoltSucceeded from bolt.ps1 without running the script
+        $tokens = $null
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:BoltScript, [ref]$tokens, [ref]$parseErrors)
+        $script:SuccessFunction = @($ast.FindAll({
+                    param($node)
+                    $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-BoltSucceeded'
+                }, $true))
+        if ($script:SuccessFunction.Count -eq 1) {
+            . ([scriptblock]::Create($script:SuccessFunction[0].Extent.Text))
+        }
+    }
+
+    It "bolt.ps1 defines Test-BoltSucceeded once" {
+        $script:SuccessFunction.Count | Should -Be 1
+    }
+
+    It "counts a single boolean True as success" {
+        Test-BoltSucceeded -Result $true | Should -BeTrue
+    }
+
+    It "does not count <Name> as success" -ForEach @(
+        @{ Name = 'boolean False'; Value = $false }
+        @{ Name = 'null'; Value = $null }
+        @{ Name = 'the string True'; Value = 'True' }
+        @{ Name = 'the number 1'; Value = 1 }
+        @{ Name = 'an array that ends with True'; Value = @('stray output', $true) }
+        @{ Name = 'an array of one True'; Value = @($true) }
+    ) {
+        Test-BoltSucceeded -Result $Value | Should -BeFalse
+    }
+
+    It "is what the AddVariable and RemoveVariable callers use" {
+        $text = Get-Content -Path $script:BoltScript -Raw
+        $text | Should -Match ([regex]::Escape('Test-BoltSucceeded -Result $added'))
+        $text | Should -Match ([regex]::Escape('Test-BoltSucceeded -Result $removed'))
+        $text | Should -Not -Match ([regex]::Escape('$added -ne $true'))
+        $text | Should -Not -Match ([regex]::Escape('$removed -ne $true'))
+    }
+}

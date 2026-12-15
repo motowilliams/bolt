@@ -898,6 +898,29 @@ function Save-BoltConfigFile {
 }
 
 
+function Test-BoltSucceeded {
+    <#
+    .SYNOPSIS
+        Tells whether a result is exactly one boolean $true
+    .DESCRIPTION
+        Add-BoltVariable and Remove-BoltVariable return $true or $false. If a later change made one
+        of them also write other output, the caller would get an array, and an array is truthy.
+        Only a single [bool] $true counts as success here.
+    .PARAMETER Result
+        The value a function returned
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [object]$Result
+    )
+
+    return ($Result -is [bool] -and $Result)
+}
+
+
 function Add-BoltVariable {
     <#
     .SYNOPSIS
@@ -1016,6 +1039,9 @@ function Remove-BoltVariable {
         The effective script root (project root)
     .PARAMETER TaskDirectory
         The task directory name (default: .build)
+    .PARAMETER FailureReason
+        Optional. On a $false result it is set to 'NotFound' (the name does not exist) or
+        'NotSaved' (the settings file could not be saved). The return value stays $true or $false.
     #>
     [CmdletBinding()]
     param(
@@ -1026,7 +1052,10 @@ function Remove-BoltVariable {
         [string]$ScriptRoot,
 
         [Parameter(Mandatory = $false)]
-        [string]$TaskDirectory = ".build"
+        [string]$TaskDirectory = ".build",
+
+        [Parameter(Mandatory = $false)]
+        [ref]$FailureReason
     )
 
     # Load current config
@@ -1044,6 +1073,7 @@ function Remove-BoltVariable {
 
             if (-not $current.ContainsKey($part)) {
                 Write-Warning "Variable '$Name' does not exist in configuration"
+                if ($FailureReason) { $FailureReason.Value = 'NotFound' }
                 return $false
             }
 
@@ -1056,6 +1086,7 @@ function Remove-BoltVariable {
 
         if (-not $current.ContainsKey($finalKey)) {
             Write-Warning "Variable '$Name' does not exist in configuration"
+            if ($FailureReason) { $FailureReason.Value = 'NotFound' }
             return $false
         }
 
@@ -1080,6 +1111,7 @@ function Remove-BoltVariable {
         # Simple variable (no dot notation)
         if (-not $config.ContainsKey($Name)) {
             Write-Warning "Variable '$Name' does not exist in configuration"
+            if ($FailureReason) { $FailureReason.Value = 'NotFound' }
             return $false
         }
 
@@ -1105,6 +1137,7 @@ function Remove-BoltVariable {
         return $true
     }
     else {
+        if ($FailureReason) { $FailureReason.Value = 'NotSaved' }
         return $false
     }
 }
@@ -2481,8 +2514,8 @@ if ($PSCmdlet.ParameterSetName -eq 'AddVariable') {
     }
 
     # Add-BoltVariable returns $false when the save fails without throwing (for example with -ErrorAction Continue)
-    if ($added -ne $true) {
-        Write-Error "Failed to add variable '$Name': the settings file was not saved" -ErrorAction Continue
+    if (-not (Test-BoltSucceeded -Result $added)) {
+        Write-Error "Failed to add variable '$Name': the settings file could not be saved" -ErrorAction Continue
         exit 1
     }
 
@@ -2497,7 +2530,8 @@ if ($PSCmdlet.ParameterSetName -eq 'RemoveVariable') {
 
     try {
         # Capture the result: it tells whether the variable was removed, and must not reach the output
-        $removed = Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
+        $removeFailure = [ref]''
+        $removed = Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory -FailureReason $removeFailure
     }
     catch {
         Write-Error "Failed to remove variable: $_"
@@ -2505,8 +2539,13 @@ if ($PSCmdlet.ParameterSetName -eq 'RemoveVariable') {
     }
 
     # Remove-BoltVariable returns $false when the name does not exist or the save fails without throwing
-    if ($removed -ne $true) {
-        Write-Error "Failed to remove variable '$VariableName': it does not exist, or the settings file was not saved" -ErrorAction Continue
+    if (-not (Test-BoltSucceeded -Result $removed)) {
+        $why = switch ($removeFailure.Value) {
+            'NotFound' { 'it does not exist in the settings' }
+            'NotSaved' { 'the settings file could not be saved' }
+            default { 'the remove did not complete' }
+        }
+        Write-Error "Failed to remove variable '$VariableName': $why" -ErrorAction Continue
         exit 1
     }
 
