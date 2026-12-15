@@ -11,8 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The installer no longer draws progress bars**: `install.ps1` sets `$ProgressPreference` to `SilentlyContinue` while it runs, stopping the progress-bar cursor-home sequences seen under `curl ... | sh`
   - Applies while it checks GitHub for the latest release, downloads the archive and checksum, extracts `bolt.ps1` and removes its temp folder
   - Puts back your own `$ProgressPreference` when it ends, also when the install fails
-- **`curl ... | sh` can answer the installer's questions on Linux and macOS**: `install.sh` gives pwsh the terminal as its input when one can be opened, so the two questions wait for an answer, as on Windows
-  - With no terminal (CI, containers), the input stays as it is and the installer takes its defaults
+- **`install.sh` gives pwsh the terminal when it can open one**: under `curl ... | sh`, pwsh gets the terminal as its input instead of the pipe from curl
+  - With no terminal, the input stays as it is and the installer takes its defaults
+- **Both installers can take the defaults without asking**: set `BOLT_INSTALL_DEFAULTS=1`, or have `CI` set to any non-empty value
+  - `install.sh` then keeps its input as it is, and `install.ps1` does not ask: it saves the settings schema and creates no `.build` directory
+  - Use it where a terminal has nobody on it, such as `docker run -t`, where the questions would otherwise wait forever
 
 ## [0.18.1] - 2026-12-14
 
