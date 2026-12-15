@@ -12,8 +12,7 @@
 BeforeAll {
     $script:BoltScript = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'bolt.ps1'
     $script:Pwsh = (Get-Process -Id $PID).Path
-    $script:Root = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'bolt-varresult-tests'
-    if (Test-Path -Path $script:Root) { Remove-Item -Path $script:Root -Recurse -Force }
+    $script:Root = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "bolt-varresult-$(Get-Random)"
     New-Item -ItemType Directory -Path $script:Root -Force | Out-Null
     $script:CaseNumber = 0
 
@@ -30,6 +29,19 @@ BeforeAll {
             Set-Content -Path (Join-Path -Path $dir -ChildPath 'bolt.settings.json') -Value $SettingsJson -Encoding UTF8
         }
         $dir
+    }
+
+    # Makes a project whose settings file is read-only. CanWrite is $true if the file is still
+    # writable (root on Linux ignores the read-only flag), and the test then skips.
+    function New-ReadOnlyProject {
+        [CmdletBinding()]
+        param()
+        $project = New-VariableProject -SettingsJson '{ "Keep": "1", "Gone": "2" }'
+        $path = Join-Path -Path $project -ChildPath 'bolt.settings.json'
+        Set-ItemProperty -Path $path -Name IsReadOnly -Value $true
+        $canWrite = $true
+        try { Add-Content -Path $path -Value ' ' -ErrorAction Stop } catch { $canWrite = $false }
+        [PSCustomObject]@{ Project = $project; CanWrite = $canWrite }
     }
 
     # Runs bolt.ps1 from the project folder. Returns the exit code, the output and its lines.
@@ -53,10 +65,11 @@ BeforeAll {
 }
 
 AfterAll {
-    # Only the hard-coded scratch folder, and only if it is under the temp directory
+    # Only this run's own scratch folder, and only if it is directly under the temp directory
     $temp = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
     $root = [System.IO.Path]::GetFullPath($script:Root)
-    if ($root.StartsWith($temp) -and (Split-Path -Path $root -Leaf) -eq 'bolt-varresult-tests' -and (Test-Path -Path $root)) {
+    $parent = [System.IO.Path]::GetFullPath((Split-Path -Path $root -Parent))
+    if ($parent.TrimEnd('\', '/') -eq $temp.TrimEnd('\', '/') -and (Split-Path -Path $root -Leaf) -like 'bolt-varresult-*' -and (Test-Path -Path $root)) {
         Get-ChildItem -Path $root -Recurse -Force -File | ForEach-Object { $_.IsReadOnly = $false }
         Remove-Item -Path $root -Recurse -Force
     }
@@ -68,6 +81,7 @@ Describe "-RemoveVariable on a missing name (#192)" -Tag "Core", "Variables" {
         $project = New-VariableProject -SettingsJson '{ "Keep": "1" }'
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'nope')
         $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'Failed to remove variable'
     }
 
     It "does not print 'removed successfully' for a missing simple name" {
@@ -100,6 +114,7 @@ Describe "-RemoveVariable on a missing name (#192)" -Tag "Core", "Variables" {
         $project = New-VariableProject -SettingsJson '{ "Keep": "1" }'
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'no.such')
         $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'Failed to remove variable'
     }
 
     It "does not print 'removed successfully' for a missing dotted name" {
@@ -118,6 +133,7 @@ Describe "-RemoveVariable on a missing name (#192)" -Tag "Core", "Variables" {
         $project = New-VariableProject -SettingsJson '{ "Parent": { "Child": "1" } }'
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'Parent.Other')
         $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'Failed to remove variable'
     }
 }
 
@@ -127,6 +143,9 @@ Describe "-AddVariable and -RemoveVariable success output (#192)" -Tag "Core", "
         $project = New-VariableProject -SettingsJson '{ "Keep": "1" }'
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-AddVariable', '-Name', 'Added', '-Value', 'yes')
         $result.ExitCode | Should -Be 0
+        $settings = Get-Content -Path (Join-Path -Path $project -ChildPath 'bolt.settings.json') -Raw | ConvertFrom-Json
+        $settings.Added | Should -Be 'yes'
+        $settings.Keep | Should -Be '1'
         @($result.Lines | Where-Object { $_ -in @('True', 'False') }).Count | Should -Be 0
     }
 
@@ -135,6 +154,9 @@ Describe "-AddVariable and -RemoveVariable success output (#192)" -Tag "Core", "
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'Gone')
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match 'removed successfully'
+        $settings = Get-Content -Path (Join-Path -Path $project -ChildPath 'bolt.settings.json') -Raw | ConvertFrom-Json
+        $settings.PSObject.Properties.Name | Should -Not -Contain 'Gone'
+        $settings.Keep | Should -Be '1'
         @($result.Lines | Where-Object { $_ -in @('True', 'False') }).Count | Should -Be 0
     }
 
@@ -142,26 +164,16 @@ Describe "-AddVariable and -RemoveVariable success output (#192)" -Tag "Core", "
         $project = New-VariableProject -SettingsJson '{ "Keep": "1", "Parent": { "Child": "1", "Other": "2" } }'
         $result = Invoke-VariableBolt -Project $project -BoltArguments @('-RemoveVariable', '-VariableName', 'Parent.Child')
         $result.ExitCode | Should -Be 0
+        $settings = Get-Content -Path (Join-Path -Path $project -ChildPath 'bolt.settings.json') -Raw | ConvertFrom-Json
+        $settings.Parent.PSObject.Properties.Name | Should -Not -Contain 'Child'
+        $settings.Parent.Other | Should -Be '2'
         @($result.Lines | Where-Object { $_ -in @('True', 'False') }).Count | Should -Be 0
     }
 }
 
 Describe "A failed save makes -AddVariable and -RemoveVariable exit 1 (#192)" -Tag "Core", "Variables" {
 
-    # Save-BoltConfigFile fails when the settings file is read-only. Root on Linux ignores that,
-    # so each test checks first that the file really cannot be written and skips if it can.
-    BeforeAll {
-        function New-ReadOnlyProject {
-            [CmdletBinding()]
-            param()
-            $project = New-VariableProject -SettingsJson '{ "Keep": "1", "Gone": "2" }'
-            $path = Join-Path -Path $project -ChildPath 'bolt.settings.json'
-            Set-ItemProperty -Path $path -Name IsReadOnly -Value $true
-            $canWrite = $true
-            try { Add-Content -Path $path -Value ' ' -ErrorAction Stop } catch { $canWrite = $false }
-            [PSCustomObject]@{ Project = $project; CanWrite = $canWrite }
-        }
-    }
+    # Save-BoltConfigFile fails when the settings file is read-only (see New-ReadOnlyProject).
 
     It "-AddVariable exits 1 when the settings file cannot be saved" {
         $case = New-ReadOnlyProject
@@ -185,21 +197,9 @@ Describe "A save that returns false without throwing makes the switches exit 1 (
     # bolt.ps1 runs with ErrorAction Stop by default, so a failed save throws and the caller's catch
     # exits 1. With -ErrorAction Continue, Save-BoltConfigFile writes its error and returns $false
     # instead, and Add-BoltVariable and Remove-BoltVariable return $false. The callers must still exit 1.
-    BeforeAll {
-        function New-ContinueReadOnlyProject {
-            [CmdletBinding()]
-            param()
-            $project = New-VariableProject -SettingsJson '{ "Keep": "1", "Gone": "2" }'
-            $path = Join-Path -Path $project -ChildPath 'bolt.settings.json'
-            Set-ItemProperty -Path $path -Name IsReadOnly -Value $true
-            $canWrite = $true
-            try { Add-Content -Path $path -Value ' ' -ErrorAction Stop } catch { $canWrite = $false }
-            [PSCustomObject]@{ Project = $project; CanWrite = $canWrite }
-        }
-    }
 
     It "-AddVariable -ErrorAction Continue exits 1 when the settings file cannot be saved" {
-        $case = New-ContinueReadOnlyProject
+        $case = New-ReadOnlyProject
         if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
         $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-AddVariable', '-Name', 'Added', '-Value', 'yes', '-ErrorAction', 'Continue')
         $result.ExitCode | Should -Be 1
@@ -208,7 +208,7 @@ Describe "A save that returns false without throwing makes the switches exit 1 (
     }
 
     It "-RemoveVariable -ErrorAction Continue exits 1 when the settings file cannot be saved" {
-        $case = New-ContinueReadOnlyProject
+        $case = New-ReadOnlyProject
         if ($case.CanWrite) { Set-ItResult -Skipped -Because 'the settings file stays writable here (running as root?)'; return }
         $result = Invoke-VariableBolt -Project $case.Project -BoltArguments @('-RemoveVariable', '-VariableName', 'Gone', '-ErrorAction', 'Continue')
         $result.ExitCode | Should -Be 1
