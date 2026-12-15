@@ -121,6 +121,21 @@ AfterAll {
 
 Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailable) {
 
+    # GitHub Actions sets CI=true. install.sh does not use the terminal when CI or
+    # BOLT_INSTALL_DEFAULTS is set (#199), so clear both: the tests that expect the terminal must
+    # pass on CI runners too. AfterEach puts the caller's values back.
+    BeforeEach {
+        $script:SavedCI = $env:CI
+        $script:SavedDefaults = $env:BOLT_INSTALL_DEFAULTS
+        Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue
+        Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue
+    }
+
+    AfterEach {
+        if ($null -eq $script:SavedCI) { Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue } else { $env:CI = $script:SavedCI }
+        if ($null -eq $script:SavedDefaults) { Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue } else { $env:BOLT_INSTALL_DEFAULTS = $script:SavedDefaults }
+    }
+
     It "exists at the repository root" {
         Test-Path -Path $script:InstallScript | Should -BeTrue
     }
@@ -189,6 +204,33 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
             Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
 
             Test-Path -Path $script:FakeLog | Should -BeTrue
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=yes'
+        }
+
+        # A terminal with nobody on it (docker run -t, a CI job with a pty) would hang the questions
+        # forever, so the opt-outs keep the pipe as stdin even when /dev/tty can be opened
+        It "keeps the pipe as stdin even with a terminal when <Name>" -Skip:(-not $script:PtyAvailable) -ForEach @(
+            @{ Name = 'CI is true'; Var = 'CI'; Value = 'true' }
+            @{ Name = 'CI is any other non-empty value'; Var = 'CI'; Value = 'yes' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 1'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '1' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+
+            Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
+
+            Test-Path -Path $script:FakeLog | Should -BeTrue
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=no'
+        }
+
+        # Guards: these values are not opt-outs, so the terminal is still used
+        It "still gives pwsh the terminal when <Name>" -Skip:(-not $script:PtyAvailable) -ForEach @(
+            @{ Name = 'CI is empty'; Var = 'CI'; Value = '' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 0'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '0' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+
+            Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
+
             Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=yes'
         }
 
