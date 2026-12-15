@@ -35,6 +35,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, the settings-schema and sample-task prompts, an existing `bolt.ps1` file, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
   - Tag: `Core`, `Installer`
 
+- **`tests/InstallProgress.Tests.ps1`** - `install.ps1` progress-bar suppression
+  - Dot-sources `install.ps1` with GitHub mocked: checks that `$ProgressPreference` is `SilentlyContinue` during `Invoke-RestMethod`, `Invoke-WebRequest`, `Expand-Archive` and the temp-folder `Remove-Item`, and that the caller's value (`Continue`, `Stop` or `SilentlyContinue`) is put back after a normal run, a checksum failure, and a failed release lookup (throw, no release, no zip asset)
+  - Tag: `Core`, `Installer`
+
 - **`tests/NewTaskHint.Tests.ps1`** - `-NewTask` next steps
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
   - Tag: `Core`

@@ -206,6 +206,7 @@ Tests use tags for targeted execution:
 | `tests/bolt.Tests.ps1` | Core Bolt orchestration | None |
 | `tests/security/*.Tests.ps1` | Security validation | None |
 | `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
+| `tests/InstallProgress.Tests.ps1` | `install.ps1` silences progress bars and restores `$ProgressPreference` (GitHub mocked) | None |
 | `tests/NewTaskHint.Tests.ps1` | `-NewTask` next steps and tab completion (child `pwsh`) | None |
 | `tests/NoModule.Tests.ps1` | `bolt.ps1` ignores `BOLT_PROJECT_ROOT` and does not mention a module (ADR 0009; child `pwsh`) | None |
 | `tests/TaskArguments.Tests.ps1` | Named arguments after task names are rejected (child `pwsh`) | None |
