@@ -5,8 +5,9 @@
 #
 # It asks whether to also save bolt.settings.schema.json (yes unless you say n), and,
 # if there is no .build directory, whether to create one with a sample task (no unless
-# you say y). Not answering, or having no terminal, takes those defaults, so it also
-# works from CI and from `curl ... | sh` (install.sh runs it through pwsh). To pick an older
+# you say y). Not answering, or having no terminal, takes those defaults. With CI set to
+# any non-empty value, or BOLT_INSTALL_DEFAULTS=1, it takes them without asking. Under
+# `curl ... | sh`, install.sh gives pwsh the terminal when it can open one. To pick an older
 # release, or to get the whole release package, download it from GitHub Releases.
 #
 # CODING STANDARD EXCEPTION - REMOTE EXECUTION
@@ -125,15 +126,21 @@ try {
 
     # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next
     # to it, and editors use it for hints. Older releases do not ship one, and a file already
-    # here is left alone. Only an answer of n or no skips it: an empty answer, or no terminal
-    # to ask on (CI, `curl ... | sh`), installs it.
+    # here is left alone. Only an answer of n or no skips it: an empty answer, no terminal to
+    # ask on, or the opt-out below installs it.
+    # A terminal with nobody on it (docker run -t) would make Read-Host wait forever, so CI
+    # (any non-empty value) or BOLT_INSTALL_DEFAULTS=1 takes the defaults without asking.
+    $takeDefaults = (-not [string]::IsNullOrEmpty($env:CI)) -or ($env:BOLT_INSTALL_DEFAULTS -eq '1')
     $schemaPath = Join-Path -Path $PWD -ChildPath "bolt.settings.schema.json"
     $schemaSource = Get-ChildItem -Path $unpackPath -Filter "bolt.settings.schema.json" -Recurse -File | Select-Object -First 1
     if ($schemaSource -and -not (Test-Path -Path $schemaPath)) {
-        try {
-            $schemaAnswer = Read-Host -Prompt "`nAlso save bolt.settings.schema.json here? Bolt uses it to check bolt.settings.json, and editors use it for hints. (Y/n)"
-        } catch {
-            $schemaAnswer = ""
+        $schemaAnswer = ""
+        if (-not $takeDefaults) {
+            try {
+                $schemaAnswer = Read-Host -Prompt "`nAlso save bolt.settings.schema.json here? Bolt uses it to check bolt.settings.json, and editors use it for hints. (Y/n)"
+            } catch {
+                $schemaAnswer = ""
+            }
         }
 
         if ("$schemaAnswer".Trim() -match "^(n|no)$") {
@@ -154,16 +161,19 @@ try {
     }
 
     # Offer a starter task directory. Skip the question when .build exists, and treat
-    # no answer (or no terminal to ask on) as no.
+    # no answer (or no terminal to ask on, or the opt-out above) as no.
     $buildPath = Join-Path -Path $PWD -ChildPath ".build"
     $createdTask = $false
     if (Test-Path -Path $buildPath) {
         Write-Host "`nFound .build; leaving it as it is." -ForegroundColor Cyan
     } else {
-        try {
-            $answer = Read-Host -Prompt "`nThere is no .build directory here. Create one with a sample 'build' task? (y/N)"
-        } catch {
-            $answer = ""
+        $answer = ""
+        if (-not $takeDefaults) {
+            try {
+                $answer = Read-Host -Prompt "`nThere is no .build directory here. Create one with a sample 'build' task? (y/N)"
+            } catch {
+                $answer = ""
+            }
         }
 
         if ("$answer".Trim() -match "^(y|yes)$") {

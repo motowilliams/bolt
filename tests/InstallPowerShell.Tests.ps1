@@ -57,6 +57,14 @@ Describe "install.ps1" -Tag "Core", "Installer" {
         New-Item -ItemType Directory -Path $script:WorkDir -Force | Out-Null
         Push-Location -Path $script:WorkDir
 
+        # GitHub Actions sets CI=true. The installer takes its defaults without asking when CI or
+        # BOLT_INSTALL_DEFAULTS is set (#199), so clear both: the tests that expect the questions
+        # must pass on CI runners too. AfterEach puts the caller's values back.
+        $script:SavedCI = $env:CI
+        $script:SavedDefaults = $env:BOLT_INSTALL_DEFAULTS
+        Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue
+        Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue
+
         # Mock bodies cannot see $script: variables, so the fakes read this global table,
         # which tests change. AfterAll removes it.
         $global:BoltInstallTestState = @{
@@ -83,6 +91,8 @@ Describe "install.ps1" -Tag "Core", "Installer" {
 
     AfterEach {
         Pop-Location
+        if ($null -eq $script:SavedCI) { Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue } else { $env:CI = $script:SavedCI }
+        if ($null -eq $script:SavedDefaults) { Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue } else { $env:BOLT_INSTALL_DEFAULTS = $script:SavedDefaults }
     }
 
     Context "Installing bolt.ps1" {
@@ -269,6 +279,50 @@ Describe "install.ps1" -Tag "Core", "Installer" {
 
             Should -Invoke Read-Host -Times 0 -Exactly -ParameterFilter { "$Prompt" -like '*sample*' }
             @(Get-ChildItem -Path $existing).Name | Should -Be @('Invoke-Mine.ps1')
+        }
+    }
+
+    # Issue #199: a terminal with nobody on it (docker run -t, a CI job with a pty) would make
+    # Read-Host wait forever, and the console test cannot see that. So both install.sh and
+    # install.ps1 take the defaults without asking when CI is set to anything non-empty, or when
+    # BOLT_INSTALL_DEFAULTS is 1. The defaults: schema saved, no .build, no questions.
+    Context "Taking the defaults without asking (#199)" {
+        BeforeEach {
+            $script:SchemaFile = Join-Path -Path $script:WorkDir -ChildPath 'bolt.settings.schema.json'
+        }
+
+        It "asks nothing and takes the defaults when <Name>" -ForEach @(
+            @{ Name = 'CI is true'; Var = 'CI'; Value = 'true' }
+            @{ Name = 'CI is any other non-empty value'; Var = 'CI'; Value = 'yes' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 1'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '1' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+            # Answers that would create things if the installer asked
+            $global:BoltInstallTestState.SchemaAnswer = 'n'
+            $global:BoltInstallTestState.Answer = 'y'
+
+            $output = (& $script:InstallScript *>&1 | Out-String)
+
+            Should -Invoke Read-Host -Times 0 -Exactly
+            Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
+            $script:SchemaFile | Should -Exist
+            Join-Path -Path $script:WorkDir -ChildPath '.build' | Should -Not -Exist
+            $output | Should -Match 'Skipped'
+            $output | Should -Match 'Next steps'
+        }
+
+        # Guards: these must keep asking
+        It "still asks both questions when <Name>" -ForEach @(
+            @{ Name = 'CI is empty'; Var = 'CI'; Value = '' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 0'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '0' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is empty'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+
+            & $script:InstallScript *> $null
+
+            Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter { "$Prompt" -like '*schema*' }
+            Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter { "$Prompt" -like '*sample*' }
         }
     }
 

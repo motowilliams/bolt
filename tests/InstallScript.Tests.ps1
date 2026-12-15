@@ -7,6 +7,8 @@
 
 BeforeDiscovery {
     $script:ShAvailable = $null -ne (Get-Command sh -ErrorAction SilentlyContinue)
+    # A pseudo-terminal comes from the `script` tool (util-linux on Linux, BSD on macOS)
+    $script:PtyAvailable = ($IsLinux -or $IsMacOS) -and ($null -ne (Get-Command script -ErrorAction SilentlyContinue))
 }
 
 BeforeAll {
@@ -35,6 +37,46 @@ BeforeAll {
         }
     }
 
+    $script:ScriptTool = (Get-Command script -ErrorAction SilentlyContinue).Source
+    $script:SetsidTool = (Get-Command setsid -ErrorAction SilentlyContinue).Source
+
+    # Runs install.sh as `printf '' | sh install.sh` inside a pseudo-terminal, so the shell has a
+    # controlling terminal (/dev/tty can be opened) while stdin is still a pipe, as when a person
+    # types `curl ... | sh` in a terminal. The flags of `script` differ: util-linux (Linux) takes
+    # -qec <command> <file>, BSD (macOS) takes -q <file> <command...>.
+    function Invoke-InstallScriptInTerminal {
+        param([string[]]$PathDirs)
+
+        $command = "printf '' | '$($script:ShPath)' '$($script:InstallScript)'"
+        $env:PATH = $PathDirs -join [System.IO.Path]::PathSeparator
+        Remove-Item -Path $script:FakeLog -Force -ErrorAction SilentlyContinue
+        try {
+            if ($IsMacOS) {
+                $output = '' | & $script:ScriptTool -q /dev/null $script:ShPath -c $command 2>&1
+            } else {
+                $output = '' | & $script:ScriptTool -qec $command /dev/null 2>&1
+            }
+            return [PSCustomObject]@{ Output = ($output | ForEach-Object { "$_" }) -join "`n" }
+        } finally {
+            $env:PATH = $script:OriginalPath
+        }
+    }
+
+    # Runs install.sh with no controlling terminal: a new session (setsid) means /dev/tty cannot be
+    # opened, which is the case in CI and in containers. stdin is a pipe.
+    function Invoke-InstallScriptWithoutTerminal {
+        param([string[]]$PathDirs)
+
+        $env:PATH = $PathDirs -join [System.IO.Path]::PathSeparator
+        Remove-Item -Path $script:FakeLog -Force -ErrorAction SilentlyContinue
+        try {
+            $output = '' | & $script:SetsidTool -w $script:ShPath $script:InstallScript 2>&1
+            return [PSCustomObject]@{ ExitCode = $LASTEXITCODE; Output = ($output | ForEach-Object { "$_" }) -join "`n" }
+        } finally {
+            $env:PATH = $script:OriginalPath
+        }
+    }
+
     New-Item -ItemType Directory -Path $script:TempRoot -Force | Out-Null
 
     # Directory with no pwsh in it
@@ -51,8 +93,13 @@ BeforeAll {
 {
   for a in "$@"; do printf 'arg=%s\n' "$a"; done
   printf 'url=%s\n' "${BOLT_INSTALL_URL:-}"
-  IFS= read -r line || line=''
-  printf 'stdin=%s\n' "$line"
+  if [ -t 0 ]; then
+    printf 'stdin-is-terminal=yes\n'
+  else
+    printf 'stdin-is-terminal=no\n'
+    IFS= read -r line || line=''
+    printf 'stdin=%s\n' "$line"
+  fi
 } > "$FAKE_PWSH_LOG"
 exit "${FAKE_PWSH_EXIT:-0}"
 '@
@@ -73,6 +120,21 @@ AfterAll {
 }
 
 Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailable) {
+
+    # GitHub Actions sets CI=true. install.sh does not use the terminal when CI or
+    # BOLT_INSTALL_DEFAULTS is set (#199), so clear both: the tests that expect the terminal must
+    # pass on CI runners too. AfterEach puts the caller's values back.
+    BeforeEach {
+        $script:SavedCI = $env:CI
+        $script:SavedDefaults = $env:BOLT_INSTALL_DEFAULTS
+        Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue
+        Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue
+    }
+
+    AfterEach {
+        if ($null -eq $script:SavedCI) { Remove-Item -Path Env:\CI -ErrorAction SilentlyContinue } else { $env:CI = $script:SavedCI }
+        if ($null -eq $script:SavedDefaults) { Remove-Item -Path Env:\BOLT_INSTALL_DEFAULTS -ErrorAction SilentlyContinue } else { $env:BOLT_INSTALL_DEFAULTS = $script:SavedDefaults }
+    }
 
     It "exists at the repository root" {
         Test-Path -Path $script:InstallScript | Should -BeTrue
@@ -127,6 +189,61 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
             $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
             $r.ExitCode | Should -Be 0
             Test-Path -Path $script:FakeLog | Should -BeTrue
+        }
+    }
+
+    # Issue #199: `curl ... | sh` gives pwsh the pipe as stdin, so the installer cannot ask its two
+    # questions on Linux and macOS. The install must work the same on every platform: ask when a
+    # terminal is available, take the defaults when there is none.
+    Context "terminal handling (#199)" {
+        BeforeEach {
+            Remove-Item Env:\FAKE_PWSH_EXIT -ErrorAction SilentlyContinue
+        }
+
+        It "gives pwsh the terminal as stdin when one is available" -Skip:(-not $script:PtyAvailable) {
+            Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
+
+            Test-Path -Path $script:FakeLog | Should -BeTrue
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=yes'
+        }
+
+        # A terminal with nobody on it (docker run -t, a CI job with a pty) would hang the questions
+        # forever, so the opt-outs keep the pipe as stdin even when /dev/tty can be opened
+        It "keeps the pipe as stdin even with a terminal when <Name>" -Skip:(-not $script:PtyAvailable) -ForEach @(
+            @{ Name = 'CI is true'; Var = 'CI'; Value = 'true' }
+            @{ Name = 'CI is any other non-empty value'; Var = 'CI'; Value = 'yes' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 1'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '1' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+
+            Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
+
+            Test-Path -Path $script:FakeLog | Should -BeTrue
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=no'
+        }
+
+        # Guards: these values are not opt-outs, so the terminal is still used
+        It "still gives pwsh the terminal when <Name>" -Skip:(-not $script:PtyAvailable) -ForEach @(
+            @{ Name = 'CI is empty'; Var = 'CI'; Value = '' }
+            @{ Name = 'BOLT_INSTALL_DEFAULTS is 0'; Var = 'BOLT_INSTALL_DEFAULTS'; Value = '0' }
+        ) {
+            Set-Item -Path "Env:\$Var" -Value $Value
+
+            Invoke-InstallScriptInTerminal -PathDirs @($script:FakeDir) | Out-Null
+
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=yes'
+        }
+
+        # Guard: with no terminal, the pipe must stay as stdin so CI and containers take the defaults
+        It "leaves stdin as it is when there is no terminal" -Skip:(-not ($script:ShAvailable -and ($IsLinux -or $IsMacOS))) {
+            if (-not $script:SetsidTool) {
+                Set-ItResult -Skipped -Because 'setsid is not installed (macOS has none), so a run without a controlling terminal cannot be set up'
+                return
+            }
+            $r = Invoke-InstallScriptWithoutTerminal -PathDirs @($script:FakeDir)
+
+            $r.ExitCode | Should -Be 0
+            Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin-is-terminal=no'
         }
     }
 }

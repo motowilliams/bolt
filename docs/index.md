@@ -41,7 +41,7 @@ irm https://bolt.motowilliams.com | iex
 
 If you answered no, create the sample task later with `.\bolt.ps1 -NewTask build`.
 
-On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. It has no terminal to ask on, so it takes the defaults: it saves the settings schema and skips the sample task: run `pwsh bolt.ps1 -NewTask build` to create one. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
+On Linux or macOS with PowerShell 7 installed, `curl -fsSL https://bolt.motowilliams.com | sh` installs `bolt.ps1` the same way. When a terminal can be opened, `install.sh` connects `/dev/tty` to `pwsh` so the installer can ask the same two questions; with no terminal, it takes the defaults (saves the settings schema and skips the sample task). Set `BOLT_INSTALL_DEFAULTS=1`, or a non-empty `CI`, to take the defaults without asking, for example under `docker run -t` or in a CI job with a terminal. Run `pwsh bolt.ps1 -NewTask build` to create a sample task later. You can also download a release from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it.
 
 To get another version, download it from [GitHub Releases](https://github.com/motowilliams/bolt/releases) and extract it. No script picks a release for you (see [ADR 0008](adr/0008-one-scripted-installer.md)). If the short URL is unreachable, the installer is also at `https://raw.githubusercontent.com/motowilliams/bolt/main/install.ps1`.
 
