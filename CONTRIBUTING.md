@@ -140,8 +140,8 @@ The recommended way to pass data to tasks is through `bolt.settings.json`:
 
 ```powershell
 # Add configuration variables
-.\bolt.ps1 -AddVariable "SourcePath" "src"
-.\bolt.ps1 -AddVariable "Azure.SubscriptionId" "00000000-0000-0000-0000-000000000000"
+.\bolt.ps1 -AddVariable -Name "SourcePath" -Value "src"
+.\bolt.ps1 -AddVariable -Name "Azure.SubscriptionId" -Value "00000000-0000-0000-0000-000000000000"
 
 # Then access in any task via $BoltConfig
 # .build/Invoke-YourTask.ps1
@@ -331,7 +331,7 @@ if ($BoltConfig.Azure -and $BoltConfig.Azure.SubscriptionId) {
     $subscriptionId = $BoltConfig.Azure.SubscriptionId
 } else {
     Write-Host "⚠ Azure.SubscriptionId not configured" -ForegroundColor Yellow
-    Write-Host "  Run: .\bolt.ps1 -AddVariable 'Azure.SubscriptionId' '<your-subscription-id>'" -ForegroundColor Gray
+    Write-Host "  Run: .\bolt.ps1 -AddVariable -Name 'Azure.SubscriptionId' -Value '<your-subscription-id>'" -ForegroundColor Gray
     exit 1
 }
 ```

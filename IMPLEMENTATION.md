@@ -18,8 +18,8 @@
 - **Configuration Variables**: Project-level variables via `bolt.settings.json` auto-injected as `$BoltConfig` into all tasks
 - **Variable Management**: CLI commands to list, add, and remove variables:
   - `-ListVariables`: Display all built-in and user-defined variables
-  - `-AddVariable <Name> <Value>`: Add or update a configuration variable
-  - `-RemoveVariable <Name>`: Remove a configuration variable
+  - `-AddVariable -Name <Name> -Value <Value>`: Add or update a configuration variable
+  - `-RemoveVariable -VariableName <Name>`: Remove a configuration variable
 - **Config Caching**: Configuration cached per-invocation and invalidated on add/remove for fast multi-task execution
 - **Upward Config Search**: `bolt.settings.json` is found by searching upward from the task directory to the project root
 
