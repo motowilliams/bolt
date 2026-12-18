@@ -231,6 +231,38 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
         }
     }
 
+    # Performance.Tests.ps1 calls the helpers without -Platform, so the default must be the running OS.
+    # Every OS variable and the shared one get a different value, so only the right pick gives the answer.
+    Context "Without -Platform, as Performance.Tests.ps1 calls them" {
+        BeforeEach {
+            $env:BOLT_PERF_SCALE = '5'
+            $env:BOLT_PERF_SCALE_WINDOWS = '2'
+            $env:BOLT_PERF_SCALE_LINUX = '3'
+            $env:BOLT_PERF_SCALE_MACOS = '4'
+            $script:RunningScale = @{ Windows = 2; Linux = 3; macOS = 4 }[$script:CurrentPlatform]
+        }
+
+        It "Get-PerfLimit uses the factor of the running OS, not the shared one" {
+            Get-PerfLimit -BaseMs 1000 | Should -Be (1000 * $script:RunningScale)
+        }
+
+        It "Assert-PerfLimit logs the limit of the running OS" {
+            $text = Get-StreamText { Assert-PerfLimit -Name 'Default platform' -ElapsedMs 1 -BaseMs 1000 }
+
+            $text | Should -Match "Default platform: 1 ms \(limit $(1000 * $script:RunningScale) ms\)"
+        }
+
+        It "Assert-PerfLimit judges the time against the limit of the running OS" {
+            # One ms under the limit of the running OS passes, and exactly the limit is a miss
+            $limit = 1000 * $script:RunningScale
+            $inside = @(Assert-PerfLimit -Name 'X' -ElapsedMs ($limit - 1) -BaseMs 1000 3>&1 6>$null | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $atLimit = @(Assert-PerfLimit -Name 'X' -ElapsedMs $limit -BaseMs 1000 3>&1 6>$null | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+
+            $inside.Count | Should -Be 0
+            $atLimit.Count | Should -Be 1
+        }
+    }
+
     Context "Fallback order" {
         It "goes per-OS, then shared, then 1.0" {
             Get-PerfScale -Platform Linux | Should -Be 1.0
@@ -452,8 +484,30 @@ Describe "Base limits in Performance.Tests.ps1" -Tag "Core", "PerfLimits" {
 
     BeforeAll {
         $script:PerfFileText = Get-Content -Path $script:PerfFile -Raw
-        $script:Calls = @([regex]::Matches($script:PerfFileText, 'Assert-PerfLimit\s+-Name\s+"([^"]+)"[^\r\n]*?-BaseMs\s+(\d+)') | ForEach-Object {
-            [PSCustomObject]@{ Name = $_.Groups[1].Value; BaseMs = [int]$_.Groups[2].Value }
+
+        # Read the Assert-PerfLimit calls with the PowerShell parser, so a call that is commented out
+        # (with # or inside <# #>) is not a call. Each call gives its -Name and -BaseMs values.
+        $tokens = $null
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:PerfFile, [ref]$tokens, [ref]$parseErrors)
+        $script:ParseErrorCount = @($parseErrors).Count
+        $commands = $ast.FindAll({
+                param($node)
+                $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Assert-PerfLimit'
+            }, $true)
+        $script:Calls = @($commands | ForEach-Object {
+            $elements = @($_.CommandElements)
+            $found = @{}
+            for ($i = 0; $i -lt $elements.Count; $i++) {
+                if ($elements[$i] -is [System.Management.Automation.Language.CommandParameterAst]) {
+                    $parameter = $elements[$i]
+                    $valueAst = if ($parameter.Argument) { $parameter.Argument } elseif ($i + 1 -lt $elements.Count) { $elements[$i + 1] } else { $null }
+                    if ($valueAst -is [System.Management.Automation.Language.ConstantExpressionAst]) {
+                        $found[$parameter.ParameterName] = $valueAst.Value
+                    }
+                }
+            }
+            [PSCustomObject]@{ Name = [string]$found['Name']; BaseMs = if ($null -ne $found['BaseMs']) { [int]$found['BaseMs'] } else { -1 } }
         })
         $script:Expected = @(
             @{ Name = 'Task discovery'; BaseMs = 100 }
@@ -465,8 +519,15 @@ Describe "Base limits in Performance.Tests.ps1" -Tag "Core", "PerfLimits" {
         )
     }
 
-    It "checks every performance test with Assert-PerfLimit, in this order" {
-        $script:Calls.Name | Should -Be @($script:Expected.Name)
+    It "parses Performance.Tests.ps1 without errors and finds the calls" {
+        $script:ParseErrorCount | Should -Be 0
+        # Guard: finding nothing must not look like a pass
+        $script:Calls.Count | Should -BeGreaterThan 0
+        $script:Calls.Count | Should -Be $script:Expected.Count
+    }
+
+    It "checks every performance test with Assert-PerfLimit, in this order, with these exact names" {
+        ($script:Calls.Name -join '|') | Should -BeExactly (@($script:Expected.Name) -join '|')
     }
 
     It "uses base limit <BaseMs> ms for '<Name>'" -ForEach @(
@@ -477,7 +538,7 @@ Describe "Base limits in Performance.Tests.ps1" -Tag "Core", "PerfLimits" {
         @{ Name = 'Multiple task execution'; BaseMs = 1100 }
         @{ Name = 'Task outline generation'; BaseMs = 800 }
     ) {
-        $call = @($script:Calls | Where-Object { $_.Name -eq $Name })
+        $call = @($script:Calls | Where-Object { $_.Name -ceq $Name })
         $call.Count | Should -Be 1
         $call[0].BaseMs | Should -Be $BaseMs
     }
