@@ -10,16 +10,24 @@
 #   BOLT_PERF_SCALE_LINUX    factor used on Linux only
 #   BOLT_PERF_SCALE_MACOS    factor used on macOS only
 #   BOLT_PERF_ENFORCE        1 or true: a missed limit fails the test. Anything else: it only warns.
+#                            The value is trimmed and compared without regard to case ("TRUE" works).
 #
 # The helpers:
 #
 #   Get-PerfScale [-Platform Windows|Linux|macOS]
 #       Returns the factor as a [double]. The platform defaults to the running OS. Order: the
-#       variable of that OS, then BOLT_PERF_SCALE, then 1.0. An empty variable counts as unset.
-#       A value that is not a number, is zero or negative, or is NaN or infinite gets a warning
-#       (the warning stream) and is skipped, so the next step in the order is used.
+#       variable of that OS, then BOLT_PERF_SCALE, then 1.0. An empty or whitespace-only variable
+#       counts as unset. A value is trimmed, and read with the invariant culture ("1.5" is one and
+#       a half on every machine). A value that is not a number, is zero or negative, is NaN or
+#       infinite, or is above 1000 gets a warning (the warning stream) and is skipped, so the next
+#       step in the order is used. The boundary: 1000 is allowed, anything above 1000 is rejected.
+#       The warning names the variable and the length of the value. It never prints the value
+#       itself, because a value with a newline and "::warning::" could inject a workflow command
+#       into the CI log.
 #   Get-PerfLimit -BaseMs <int> [-Platform ...]
 #       Returns the effective limit in ms: BaseMs times the factor, rounded up to a whole number.
+#       Floating-point noise is removed first: the product is rounded to 6 decimals, then rounded
+#       up, so 3000 * 1.1 is 3300 and not 3301.
 #   Assert-PerfLimit -Name <string> -ElapsedMs <long> -BaseMs <int> [-Platform ...]
 #       Logs "<Name>: <elapsed> ms (limit <limit> ms)" with Write-Host, always. When the elapsed
 #       time is not below the limit (the same as Should -BeLessThan), it writes a warning that
@@ -41,6 +49,17 @@ BeforeAll {
 
     $script:CurrentPlatform = if ($IsWindows) { 'Windows' } elseif ($IsMacOS) { 'macOS' } else { 'Linux' }
 
+    # Environment variables. In PowerShell, [Environment]::SetEnvironmentVariable($name, $null) sets an
+    # empty string on some platforms and does not remove the variable. Remove-Item does.
+    function Set-PerfEnv {
+        param([string]$Name, [AllowNull()]$Value)  # untyped: a [string] parameter turns $null into an empty string
+        if ($null -eq $Value) {
+            Remove-Item -Path "Env:\$Name" -ErrorAction SilentlyContinue
+        } else {
+            Set-Item -Path "Env:\$Name" -Value $Value
+        }
+    }
+
     # Runs a script block and returns everything it wrote to the warning and information streams as text
     function Get-StreamText {
         param([scriptblock]$Block)
@@ -55,13 +74,13 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
         $script:SavedPerfVars = @{}
         foreach ($name in $script:PerfVars) {
             $script:SavedPerfVars[$name] = [Environment]::GetEnvironmentVariable($name)
-            [Environment]::SetEnvironmentVariable($name, $null)
+            Set-PerfEnv -Name $name -Value $null
         }
     }
 
     AfterEach {
         foreach ($name in $script:PerfVars) {
-            [Environment]::SetEnvironmentVariable($name, $script:SavedPerfVars[$name])
+            Set-PerfEnv -Name $name -Value $script:SavedPerfVars[$name]
         }
     }
 
@@ -79,10 +98,37 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
             Get-PerfLimit -BaseMs 3000 | Should -Be 3000
         }
 
-        It "treats empty variables as unset" {
+        It "treats a variable that is not defined at all as unset" {
+            Test-Path -Path Env:\BOLT_PERF_SCALE | Should -BeFalse
+            Test-Path -Path Env:\BOLT_PERF_SCALE_LINUX | Should -BeFalse
+            Get-PerfScale -Platform Linux | Should -Be 1.0
+        }
+
+        It "treats empty variables as unset, without a warning" {
             $env:BOLT_PERF_SCALE = ''
             $env:BOLT_PERF_SCALE_LINUX = ''
-            Get-PerfScale -Platform Linux | Should -Be 1.0
+            $script:result = $null
+            $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+            $script:result | Should -Be 1.0
+            $text | Should -BeNullOrEmpty
+        }
+
+        It "falls through an empty per-OS variable to a set shared factor" {
+            $env:BOLT_PERF_SCALE = '2'
+            $env:BOLT_PERF_SCALE_LINUX = ''
+            $script:result = $null
+            $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+            $script:result | Should -Be 2
+            $text | Should -BeNullOrEmpty
+        }
+
+        It "treats a whitespace-only variable as unset and trims a padded value" {
+            $env:BOLT_PERF_SCALE_LINUX = '   '
+            $env:BOLT_PERF_SCALE = ' 2 '
+
+            Get-PerfScale -Platform Linux 3>$null | Should -Be 2
         }
 
         It "gives no warning" {
@@ -98,14 +144,27 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
         }
 
         It "accepts a decimal point whatever the culture" {
-            $env:BOLT_PERF_SCALE = '1.5'
-            Get-PerfScale -Platform Linux | Should -Be 1.5
-            Get-PerfLimit -BaseMs 500 -Platform Linux | Should -Be 750
+            $saved = [System.Globalization.CultureInfo]::CurrentCulture
+            try {
+                # In de-DE the decimal separator is a comma, so "1.5" would read as 15 with the current culture
+                [System.Globalization.CultureInfo]::CurrentCulture = [System.Globalization.CultureInfo]::GetCultureInfo('de-DE')
+                $env:BOLT_PERF_SCALE = '1.5'
+
+                Get-PerfScale -Platform Linux | Should -Be 1.5
+                Get-PerfLimit -BaseMs 500 -Platform Linux | Should -Be 750
+            } finally {
+                [System.Globalization.CultureInfo]::CurrentCulture = $saved
+            }
         }
 
         It "can shrink limits" {
             $env:BOLT_PERF_SCALE = '0.5'
             Get-PerfLimit -BaseMs 3000 -Platform Linux | Should -Be 1500
+        }
+
+        It "removes floating-point noise before rounding up (3000 * 1.1 is 3300, not 3301)" {
+            $env:BOLT_PERF_SCALE = '1.1'
+            Get-PerfLimit -BaseMs 3000 -Platform Linux | Should -Be 3300
         }
 
         It "rounds up to a whole millisecond" {
@@ -125,7 +184,7 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
             @{ Var = 'BOLT_PERF_SCALE_LINUX'; Platform = 'Linux'; Others = @('Windows', 'macOS') }
             @{ Var = 'BOLT_PERF_SCALE_MACOS'; Platform = 'macOS'; Others = @('Windows', 'Linux') }
         ) {
-            [Environment]::SetEnvironmentVariable($Var, '3')
+            Set-PerfEnv -Name $Var -Value '3'
 
             Get-PerfScale -Platform $Platform | Should -Be 3
             Get-PerfLimit -BaseMs 500 -Platform $Platform | Should -Be 1500
@@ -166,7 +225,7 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
 
         It "picks the variable of the running OS when no platform is given" {
             $env:BOLT_PERF_SCALE = '2'
-            [Environment]::SetEnvironmentVariable("BOLT_PERF_SCALE_$($script:CurrentPlatform.ToUpperInvariant())", '9')
+            Set-PerfEnv -Name "BOLT_PERF_SCALE_$($script:CurrentPlatform.ToUpperInvariant())" -Value '9'
 
             Get-PerfScale | Should -Be 9
         }
@@ -188,7 +247,7 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
         ) {
             $env:BOLT_PERF_SCALE = '2'
             $env:BOLT_PERF_SCALE_LINUX = $Bad
-            $result = $null
+            $script:result = $null
             $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
 
             $script:result | Should -Be 2
@@ -218,7 +277,75 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
 
             $script:result | Should -Be 1.0
             $text | Should -Match 'BOLT_PERF_SCALE'
-            $text | Should -Match ([regex]::Escape($Bad))
+            # The warning names the length of the value, not the value
+            $text | Should -Match "\b$($Bad.Length)\b"
+        }
+
+        # Security: a value is written to the CI log, where a line that starts with ::warning:: is a
+        # workflow command. So the warning never holds the raw value.
+        It "does not print the raw value in the warning, so a value with a newline cannot inject a workflow command" {
+            $bad = "x`n::warning::injected"
+            $env:BOLT_PERF_SCALE = $bad
+            $script:result = $null
+            $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+            $script:result | Should -Be 1.0
+            $text | Should -Match 'BOLT_PERF_SCALE'
+            $text | Should -Match "\b$($bad.Length)\b"
+            $text | Should -Not -Match '::warning::'
+            $text | Should -Not -Match 'injected'
+            $text | Should -Not -Match "`n::"
+        }
+
+        It "does not print the raw per-OS value either" {
+            $env:BOLT_PERF_SCALE_LINUX = "secret-value-here"
+            $text = Get-StreamText { $null = Get-PerfScale -Platform Linux }
+
+            $text | Should -Match 'BOLT_PERF_SCALE_LINUX'
+            $text | Should -Not -Match 'secret-value-here'
+        }
+
+        Context "A scale above 1000" {
+            It "allows exactly 1000" {
+                $env:BOLT_PERF_SCALE = '1000'
+                $script:result = $null
+                $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+                $script:result | Should -Be 1000
+                $text | Should -BeNullOrEmpty
+            }
+
+            It "rejects <Bad> with a warning that names the variable and falls back to 1.0" -ForEach @(
+                @{ Bad = '1000.5' }
+                @{ Bad = '1001' }
+                @{ Bad = '1e20' }
+                @{ Bad = '1e308' }
+            ) {
+                $env:BOLT_PERF_SCALE = $Bad
+                $script:result = $null
+                $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+                $script:result | Should -Be 1.0
+                $text | Should -Match 'BOLT_PERF_SCALE'
+            }
+
+            It "falls through a too large per-OS value to the shared factor" {
+                $env:BOLT_PERF_SCALE_LINUX = '1e20'
+                $env:BOLT_PERF_SCALE = '2'
+                $script:result = $null
+                $text = Get-StreamText { $script:result = Get-PerfScale -Platform Linux }
+
+                $script:result | Should -Be 2
+                $text | Should -Match 'BOLT_PERF_SCALE_LINUX'
+            }
+
+            It "does not throw from Get-PerfLimit or Assert-PerfLimit for 1e20" {
+                $env:BOLT_PERF_SCALE = '1e20'
+
+                { Get-PerfLimit -BaseMs 3000 -Platform Linux 3>$null } | Should -Not -Throw
+                Get-PerfLimit -BaseMs 3000 -Platform Linux 3>$null | Should -Be 3000
+                { Assert-PerfLimit -Name 'X' -ElapsedMs 10 -BaseMs 3000 -Platform Linux 3>$null 6>$null } | Should -Not -Throw
+            }
         }
 
         It "never throws for a bad factor" {
@@ -244,10 +371,9 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
         }
 
         It "does not warn when the time is under the limit" {
-            $text = Get-StreamText { Assert-PerfLimit -Name 'X' -ElapsedMs 499 -BaseMs 500 -Platform Linux }
+            $warnings = @(Assert-PerfLimit -Name 'X' -ElapsedMs 499 -BaseMs 500 -Platform Linux 3>&1 6>$null | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
 
-            $text | Should -Not -Match 'WARNING'
-            $text | Should -Not -Match 'exceed|missed|over'
+            $warnings.Count | Should -Be 0
         }
 
         It "only warns by default when the limit is missed, and does not throw" {
@@ -329,30 +455,37 @@ Describe "Performance tests read their limits from the environment" -Tag "Perf",
             $script:SavedPerfVars[$name] = [Environment]::GetEnvironmentVariable($name)
         }
 
-        # Runs the perf tests with only the given variables set. Returns the failed count and the output.
+        # Runs the perf tests with only the given variables set. Returns the exit code, the failed
+        # count and the output (with the failure messages).
         function Invoke-PerfFile {
             param([hashtable]$Environment)
 
-            foreach ($name in $script:PerfVars) { [Environment]::SetEnvironmentVariable($name, $null) }
-            foreach ($key in $Environment.Keys) { [Environment]::SetEnvironmentVariable($key, $Environment[$key]) }
+            foreach ($name in $script:PerfVars) { Set-PerfEnv -Name $name -Value $null }
+            foreach ($key in $Environment.Keys) { Set-PerfEnv -Name $key -Value $Environment[$key] }
             try {
-                $command = "`$r = Invoke-Pester -Path '$($script:PerfFile)' -PassThru -Output None; Write-Host ('FAILED=' + `$r.FailedCount)"
-                $output = (& pwsh -NoProfile -Command $command 2>&1 | ForEach-Object { "$_" }) -join "`n"
+                # The path goes in single quotes, with each apostrophe in it doubled
+                $quotedPath = $script:PerfFile.Replace("'", "''")
+                $command = "`$r = Invoke-Pester -Path '$quotedPath' -PassThru -Output None; " +
+                    "foreach (`$f in `$r.Failed) { Write-Host ('FAILMSG=' + `$f.ErrorRecord.Exception.Message) }; " +
+                    "Write-Host ('FAILED=' + `$r.FailedCount); exit `$r.FailedCount"
+                $output = (& ([Environment]::ProcessPath) -NoProfile -NonInteractive -Command $command 2>&1 | ForEach-Object { "$_" }) -join "`n"
+                $exitCode = $LASTEXITCODE
             } finally {
                 foreach ($name in $script:PerfVars) {
-                    [Environment]::SetEnvironmentVariable($name, $script:SavedPerfVars[$name])
+                    Set-PerfEnv -Name $name -Value $script:SavedPerfVars[$name]
                 }
             }
             [PSCustomObject]@{
-                Failed = if ($output -match 'FAILED=(\d+)') { [int]$Matches[1] } else { -1 }
-                Output = $output
+                ExitCode = $exitCode
+                Failed   = if ($output -match 'FAILED=(\d+)') { [int]$Matches[1] } else { -1 }
+                Output   = $output
             }
         }
     }
 
     AfterAll {
         foreach ($name in $script:PerfVars) {
-            [Environment]::SetEnvironmentVariable($name, $script:SavedPerfVars[$name])
+            Set-PerfEnv -Name $name -Value $script:SavedPerfVars[$name]
         }
     }
 
@@ -361,6 +494,7 @@ Describe "Performance tests read their limits from the environment" -Tag "Perf",
         $r = Invoke-PerfFile -Environment @{ BOLT_PERF_SCALE = '0.0001' }
 
         $r.Failed | Should -Be 0
+        $r.ExitCode | Should -Be 0
         $r.Output | Should -Match 'WARNING'
     }
 
@@ -368,6 +502,8 @@ Describe "Performance tests read their limits from the environment" -Tag "Perf",
         $r = Invoke-PerfFile -Environment @{ BOLT_PERF_SCALE = '0.0001'; BOLT_PERF_ENFORCE = '1' }
 
         $r.Failed | Should -BeGreaterThan 0
+        $r.ExitCode | Should -Not -Be 0
+        $r.Output | Should -Match 'not under its limit'
     }
 
     It "logs the measured time and the effective limit of every test with the base limits when nothing is set" {
