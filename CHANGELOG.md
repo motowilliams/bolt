@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Performance test limits scale from environment variables and warn by default**: `tests/Performance.Tests.ps1` reads its scale factor from `BOLT_PERF_SCALE`, or from `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for that OS (per-OS wins over the shared factor)
+  - Scale values must be finite numbers greater than 0 and at most 1000; other values are ignored with a warning and fall back to the next variable (or 1.0)
+  - A missed limit only writes a warning unless `BOLT_PERF_ENFORCE` is `1` or `true`, and each test logs its measured time and effective limit
+  - Base limits are now 100, 1000, 1000, 1100, 1100 and 800 ms (previously 500, 3000, 5000, 3000, 3000 and 2500 ms) for task discovery, single task, build pipeline, dependency resolution, multiple tasks and `-Outline`
+  - `ci.yml` passes all five `BOLT_PERF_*` variables from GitHub repository variables (the `vars` context) to the full test suite step
+
 ## [0.18.2] - 2026-12-15
 
 ### Fixed
