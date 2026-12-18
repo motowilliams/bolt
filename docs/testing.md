@@ -81,9 +81,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/Performance.Tests.ps1`** - performance baselines
   - Task discovery, single task execution, the build pipeline, dependency resolution, multiple tasks and `-Outline`, each against a time limit
-  - Each test logs `<name>: <time> ms (limit <limit> ms)`. A missed limit only writes a warning, unless `BOLT_PERF_ENFORCE` is `1` or `true`
-  - The limits are base values times a factor: `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for the running OS, else `BOLT_PERF_SCALE`, else 1.0. CI sets them from repository variables (see `.github/workflows/ci.md`)
-  - Run on their own with `Invoke-Pester -Tag Perf`
+  - Each test logs `<name>: <time> ms (limit <limit> ms)`
+  - By default a missed limit only writes a warning. It does not fail the test or CI. Set `BOLT_PERF_ENFORCE` to `1` or `true` (case-insensitive) to make a missed limit fail the test
+  - The limits are base values times a factor: `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for the running OS, else `BOLT_PERF_SCALE`, else 1.0. A factor must be greater than 0 and at most 1000. Any other value is ignored with a warning
+  - CI sets all five `BOLT_PERF_*` variables from repository variables (see `.github/workflows/ci.md`)
+  - Run this file on its own with `Invoke-Pester -Path tests/Performance.Tests.ps1`, or run all `Perf`-tagged tests (including the child-process tests in `tests/PerfLimits.Tests.ps1`) with `Invoke-Pester -Tag Perf`
   - Tag: `Perf`
 
   ```powershell

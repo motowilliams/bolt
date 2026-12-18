@@ -14,8 +14,12 @@
       BOLT_PERF_ENFORCE
           1 or true: a missed limit fails the test. Anything else, or unset: it only warns.
 
-    With nothing set, the factor is 1.0 and the base limits apply. An empty variable counts as
-    unset. A value that is not a positive, finite number gets a warning and is skipped.
+    With nothing set, the factor is 1.0 and the base limits apply. An empty or whitespace-only
+    variable counts as unset. A value must be a finite number greater than 0 and at most 1000
+    (1000 is allowed, anything above it is not). Any other value gets a warning and is skipped,
+    so the next variable in the order is used, or 1.0.
+    The warning names the variable and the length of its value, never the value itself: a value
+    with a newline and "::warning::" could otherwise inject a workflow command into the CI log.
     tests/PerfLimits.Tests.ps1 is the contract for these helpers.
 #>
 
@@ -27,6 +31,10 @@ function Get-PerfScale {
         [string]$Platform = $(if ($IsWindows) { 'Windows' } elseif ($IsMacOS) { 'macOS' } else { 'Linux' })
     )
 
+    # The largest factor allowed. A larger one makes the limits meaningless, and a huge one
+    # (1e20) would overflow the [long] limit in Get-PerfLimit.
+    $maxScale = 1000
+
     $names = @("BOLT_PERF_SCALE_$($Platform.ToUpperInvariant())", 'BOLT_PERF_SCALE')
     foreach ($name in $names) {
         $value = [Environment]::GetEnvironmentVariable($name)
@@ -37,11 +45,12 @@ function Get-PerfScale {
         # Invariant culture, so '1.5' means one and a half on every machine
         $scale = 0.0
         $parsed = [double]::TryParse($value.Trim(), [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$scale)
-        if ($parsed -and -not [double]::IsNaN($scale) -and -not [double]::IsInfinity($scale) -and $scale -gt 0) {
+        if ($parsed -and -not [double]::IsNaN($scale) -and -not [double]::IsInfinity($scale) -and $scale -gt 0 -and $scale -le $maxScale) {
             return $scale
         }
 
-        Write-Warning "Ignoring $name='$value': it must be a number greater than 0, such as 1.5."
+        # Never print the value: see the header
+        Write-Warning "Ignoring ${name} (a value of length $($value.Length)): it must be a number greater than 0 and at most $($maxScale), such as 1.5."
     }
 
     return 1.0

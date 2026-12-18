@@ -133,11 +133,11 @@ Invoke-Pester -Configuration $config
 |----------|--------|
 | `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX`, `BOLT_PERF_SCALE_MACOS` | Factor for the limits on that OS only. It wins over `BOLT_PERF_SCALE` |
 | `BOLT_PERF_SCALE` | Factor for every OS that has no factor of its own |
-| `BOLT_PERF_ENFORCE` | `1` or `true`: a missed limit fails the test. Anything else: it only writes a warning |
+| `BOLT_PERF_ENFORCE` | `1` or `true` (case-insensitive): a missed limit fails the test and the CI job. Unset (the default) or anything else: it only writes a warning |
 
 - Each test logs `<name>: <time> ms (limit <limit> ms)`
 - An unset variable reaches the step as an empty value, which counts as unset: factor 1.0 (the base limits in the test file), and a missed limit only warns
-- A value that is not a number greater than 0 is ignored with a warning
+- A scale value that is not a finite number greater than 0 (and not above 1000) is ignored with a warning, and the helper falls back to the next variable, or 1.0. The warning names the variable and the length of the value, not the value
 - Change a variable in the repository settings to tune the limits, with no commit
 
 ### 4. Test Results
