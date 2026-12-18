@@ -127,6 +127,19 @@ Invoke-Pester -Configuration $config
 - **Report location**: `TestResults-{os}.xml`
 - **Exit code**: Non-zero if any tests fail
 
+**Performance limits** (issue #207): this step passes five repository variables (the `vars` context, set in **Settings > Secrets and variables > Actions > Variables**) to `tests/Performance.Tests.ps1` as environment variables:
+
+| Variable | Effect |
+|----------|--------|
+| `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX`, `BOLT_PERF_SCALE_MACOS` | Factor for the limits on that OS only. It wins over `BOLT_PERF_SCALE` |
+| `BOLT_PERF_SCALE` | Factor for every OS that has no factor of its own |
+| `BOLT_PERF_ENFORCE` | `1` or `true`: a missed limit fails the test. Anything else: it only writes a warning |
+
+- Each test logs `<name>: <time> ms (limit <limit> ms)`
+- An unset variable reaches the step as an empty value, which counts as unset: factor 1.0 (the base limits in the test file), and a missed limit only warns
+- A value that is not a number greater than 0 is ignored with a warning
+- Change a variable in the repository settings to tune the limits, with no commit
+
 ### 4. Test Results
 
 #### Upload Test Artifacts
@@ -216,7 +229,8 @@ Tests use tags for targeted execution:
 | `tests/Variables.Tests.ps1` | Variable system: CLI commands, config injection, cache invalidation | Some tests carry the `Bicep-Tasks` tag |
 | `tests/VariableResult.Tests.ps1` | `-AddVariable` and `-RemoveVariable` exit codes, failure reasons and clean output (child `pwsh`) | None |
 | `tests/ReleasePackages.Tests.ps1` | Release package scripts (`Build-PackageArchives.ps1`, `Create-Release.ps1`) | Some tests carry the `Bicep-Tasks` tag |
-| `tests/Performance.Tests.ps1` | Performance baselines (`Perf` tag); runs in the full suite | Bicep CLI for the build-pipeline test (skipped without it) |
+| `tests/Performance.Tests.ps1` | Performance baselines (`Perf` tag); runs in the full suite. Limits scale with the `BOLT_PERF_*` variables | Bicep CLI for the build-pipeline test (skipped without it) |
+| `tests/PerfLimits.Tests.ps1` | The limit helpers in `tests/PerfLimits.ps1` (`Core`), and `Performance.Tests.ps1` run in child `pwsh` with different `BOLT_PERF_*` values (`Perf`) | None |
 | `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |
 | `tests/ReleasePackage.Tests.ps1` | `Build-ReleasePackage.ps1` output and the `release.yml` step order | None |
 | `packages/.build-bicep/tests/Tasks.Tests.ps1` | Bicep task validation | Bicep CLI |

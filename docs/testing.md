@@ -80,9 +80,22 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Tag: `Release`, `Bicep-Tasks`
 
 - **`tests/Performance.Tests.ps1`** - performance baselines
-  - Task discovery, single task execution, the build pipeline, dependency resolution, multiple tasks and `-Outline`, each against a time threshold
+  - Task discovery, single task execution, the build pipeline, dependency resolution, multiple tasks and `-Outline`, each against a time limit
+  - Each test logs `<name>: <time> ms (limit <limit> ms)`. A missed limit only writes a warning, unless `BOLT_PERF_ENFORCE` is `1` or `true`
+  - The limits are base values times a factor: `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for the running OS, else `BOLT_PERF_SCALE`, else 1.0. CI sets them from repository variables (see `.github/workflows/ci.md`)
   - Run on their own with `Invoke-Pester -Tag Perf`
   - Tag: `Perf`
+
+  ```powershell
+  # Twice the base limits, and fail on a miss
+  $env:BOLT_PERF_SCALE = '2'; $env:BOLT_PERF_ENFORCE = '1'
+  Invoke-Pester -Path tests/Performance.Tests.ps1
+  ```
+
+- **`tests/PerfLimits.Tests.ps1`** - the limit helpers in `tests/PerfLimits.ps1`
+  - `Get-PerfScale`, `Get-PerfLimit` and `Assert-PerfLimit`: the factor order, empty and bad values, rounding, the warning and `BOLT_PERF_ENFORCE`
+  - Also runs `Performance.Tests.ps1` in child `pwsh` processes with different `BOLT_PERF_*` values (tag `Perf`, a few seconds each)
+  - Tag: `Core`, `PerfLimits` (the child-process tests: `Perf`, `PerfLimits`)
 
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention

@@ -199,6 +199,16 @@ jobs:
 
       - name: Run All Tests with NUnit XML Report
         shell: pwsh
+        # Time limits for tests/Performance.Tests.ps1 (issue #207), from repository variables
+        # (Settings > Secrets and variables > Actions > Variables). An unset variable gives an
+        # empty value, which the tests treat as unset: factor 1.0, and a missed limit only warns.
+        # Each job uses the factor of its own OS first, then the shared BOLT_PERF_SCALE.
+        env:
+          BOLT_PERF_SCALE: ${{ vars.BOLT_PERF_SCALE }}
+          BOLT_PERF_SCALE_WINDOWS: ${{ vars.BOLT_PERF_SCALE_WINDOWS }}
+          BOLT_PERF_SCALE_LINUX: ${{ vars.BOLT_PERF_SCALE_LINUX }}
+          BOLT_PERF_SCALE_MACOS: ${{ vars.BOLT_PERF_SCALE_MACOS }}
+          BOLT_PERF_ENFORCE: ${{ vars.BOLT_PERF_ENFORCE }}
         run: |
           Write-Host "Generating test report..." -ForegroundColor Cyan
           $config = New-PesterConfiguration
