@@ -36,7 +36,7 @@ BeforeAll {
 Describe "Bolt Performance Baseline" -Tag "Perf" {
 
     Context "Task Discovery Performance" {
-        It "Should discover all tasks within the limit (base 500 ms)" {
+        It "Should discover all tasks within the limit (base 100 ms)" {
             $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
             # Source the bolt.ps1 script to access Get-AllTasks function
@@ -49,7 +49,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
             $elapsedMs = $stopwatch.ElapsedMilliseconds
 
             # Baseline threshold: task discovery should be fast
-            Assert-PerfLimit -Name "Task discovery" -ElapsedMs $elapsedMs -BaseMs 500
+            Assert-PerfLimit -Name "Task discovery" -ElapsedMs $elapsedMs -BaseMs 100
 
             # Verify we actually discovered tasks
             $tasks.Count | Should -BeGreaterThan 0
@@ -57,7 +57,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Single Task Execution Performance" {
-        It "Should execute a simple task within the limit (base 3000 ms)" {
+        It "Should execute a simple task within the limit (base 1000 ms)" {
             Push-Location $script:BoltRoot
             try {
                 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -70,7 +70,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 $elapsedMs = $stopwatch.ElapsedMilliseconds
 
                 # Baseline threshold: simple task execution should be quick
-                Assert-PerfLimit -Name "Single task execution" -ElapsedMs $elapsedMs -BaseMs 3000
+                Assert-PerfLimit -Name "Single task execution" -ElapsedMs $elapsedMs -BaseMs 1000
 
                 # Verify task succeeded
                 $exitCode | Should -Be 0
@@ -82,7 +82,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Build Pipeline Performance" {
-        It "Should execute full build pipeline within the limit (base 5000 ms)" -Skip:(-not $script:BicepAvailable) {
+        It "Should execute full build pipeline within the limit (base 1000 ms)" -Skip:(-not $script:BicepAvailable) {
             Push-Location $script:BoltRoot
             try {
                 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -96,7 +96,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
 
                 # Baseline threshold: full pipeline should complete reasonably fast
                 # Note: This includes external tool execution (e.g., Bicep CLI) which may vary
-                Assert-PerfLimit -Name "Full build pipeline" -ElapsedMs $elapsedMs -BaseMs 5000
+                Assert-PerfLimit -Name "Full build pipeline" -ElapsedMs $elapsedMs -BaseMs 1000
 
                 # Verify build succeeded
                 $exitCode | Should -Be 0
@@ -121,7 +121,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 $elapsedMs = $stopwatch.ElapsedMilliseconds
 
                 # Baseline threshold: dependency resolution overhead should be minimal
-                Assert-PerfLimit -Name "Dependency resolution" -ElapsedMs $elapsedMs -BaseMs 3000
+                Assert-PerfLimit -Name "Dependency resolution" -ElapsedMs $elapsedMs -BaseMs 1100
 
                 # Verify task succeeded
                 $exitCode | Should -Be 0
@@ -146,7 +146,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 $elapsedMs = $stopwatch.ElapsedMilliseconds
 
                 # Baseline threshold: multiple simple tasks should be fast
-                Assert-PerfLimit -Name "Multiple task execution" -ElapsedMs $elapsedMs -BaseMs 3000
+                Assert-PerfLimit -Name "Multiple task execution" -ElapsedMs $elapsedMs -BaseMs 1100
 
                 # Verify tasks succeeded
                 $exitCode | Should -Be 0
@@ -158,7 +158,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
     }
 
     Context "Task Outline Performance" {
-        It "Should generate task outline within the limit (base 2500 ms)" {
+        It "Should generate task outline within the limit (base 800 ms)" {
             Push-Location $script:BoltRoot
             try {
                 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -171,7 +171,7 @@ Describe "Bolt Performance Baseline" -Tag "Perf" {
                 $elapsedMs = $stopwatch.ElapsedMilliseconds
 
                 # Baseline threshold: outline should be fast (includes pwsh startup overhead)
-                Assert-PerfLimit -Name "Task outline generation" -ElapsedMs $elapsedMs -BaseMs 2500
+                Assert-PerfLimit -Name "Task outline generation" -ElapsedMs $elapsedMs -BaseMs 800
 
                 # Verify outline succeeded
                 $exitCode | Should -Be 0
