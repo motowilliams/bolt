@@ -445,6 +445,62 @@ Describe "Performance limit helpers" -Tag "Core", "PerfLimits" {
     }
 }
 
+# The base limits in Performance.Tests.ps1, read from the file (fast, no perf test runs). Eric approved
+# these starting limits: Linux CI p90 times 1.5, rounded up to 100 ms. Old values: 500, 3000, 5000, 3000,
+# 3000, 2500. Tuning them later is a change to this list and to Performance.Tests.ps1.
+Describe "Base limits in Performance.Tests.ps1" -Tag "Core", "PerfLimits" {
+
+    BeforeAll {
+        $script:PerfFileText = Get-Content -Path $script:PerfFile -Raw
+        $script:Calls = @([regex]::Matches($script:PerfFileText, 'Assert-PerfLimit\s+-Name\s+"([^"]+)"[^\r\n]*?-BaseMs\s+(\d+)') | ForEach-Object {
+            [PSCustomObject]@{ Name = $_.Groups[1].Value; BaseMs = [int]$_.Groups[2].Value }
+        })
+        $script:Expected = @(
+            @{ Name = 'Task discovery'; BaseMs = 100 }
+            @{ Name = 'Single task execution'; BaseMs = 1000 }
+            @{ Name = 'Full build pipeline'; BaseMs = 1000 }
+            @{ Name = 'Dependency resolution'; BaseMs = 1100 }
+            @{ Name = 'Multiple task execution'; BaseMs = 1100 }
+            @{ Name = 'Task outline generation'; BaseMs = 800 }
+        )
+    }
+
+    It "checks every performance test with Assert-PerfLimit, in this order" {
+        $script:Calls.Name | Should -Be @($script:Expected.Name)
+    }
+
+    It "uses base limit <BaseMs> ms for '<Name>'" -ForEach @(
+        @{ Name = 'Task discovery'; BaseMs = 100 }
+        @{ Name = 'Single task execution'; BaseMs = 1000 }
+        @{ Name = 'Full build pipeline'; BaseMs = 1000 }
+        @{ Name = 'Dependency resolution'; BaseMs = 1100 }
+        @{ Name = 'Multiple task execution'; BaseMs = 1100 }
+        @{ Name = 'Task outline generation'; BaseMs = 800 }
+    ) {
+        $call = @($script:Calls | Where-Object { $_.Name -eq $Name })
+        $call.Count | Should -Be 1
+        $call[0].BaseMs | Should -Be $BaseMs
+    }
+
+    # With BOLT_PERF_SCALE=2 the effective limits are 200, 2000, 2000, 2200, 2200 and 1600 ms
+    It "doubles every base limit in the file when BOLT_PERF_SCALE is 2" {
+        $saved = @{}
+        foreach ($name in $script:PerfVars) { $saved[$name] = [Environment]::GetEnvironmentVariable($name); Set-PerfEnv -Name $name -Value $null }
+        try {
+            $env:BOLT_PERF_SCALE = '2'
+            $limits = @($script:Calls | ForEach-Object { Get-PerfLimit -BaseMs $_.BaseMs -Platform Linux })
+        } finally {
+            foreach ($name in $script:PerfVars) { Set-PerfEnv -Name $name -Value $saved[$name] }
+        }
+
+        $limits | Should -Be @(200, 2000, 2000, 2200, 2200, 1600)
+    }
+
+    It "leaves no hard-coded time limit behind" {
+        $script:PerfFileText | Should -Not -Match 'Should\s+-BeLessThan\s+\d{3,}'
+    }
+}
+
 # End to end: run the real Performance.Tests.ps1 in a child pwsh with different variables. This runs
 # the perf tests for real (a few seconds each), so it is tagged Perf and not Core.
 Describe "Performance tests read their limits from the environment" -Tag "Perf", "PerfLimits" {
@@ -504,28 +560,5 @@ Describe "Performance tests read their limits from the environment" -Tag "Perf",
         $r.Failed | Should -BeGreaterThan 0
         $r.ExitCode | Should -Not -Be 0
         $r.Output | Should -Match 'not under its limit'
-    }
-
-    It "logs the measured time and the effective limit of every test with the base limits when nothing is set" {
-        $r = Invoke-PerfFile -Environment @{}
-
-        $r.Output | Should -Match '\d+ ms \(limit 500 ms\)'
-        $r.Output | Should -Match '\d+ ms \(limit 2500 ms\)'
-        @([regex]::Matches($r.Output, '\d+ ms \(limit 3000 ms\)')).Count | Should -Be 3
-    }
-
-    It "scales every logged limit with BOLT_PERF_SCALE" {
-        $r = Invoke-PerfFile -Environment @{ BOLT_PERF_SCALE = '2' }
-
-        $r.Output | Should -Match '\d+ ms \(limit 1000 ms\)'
-        $r.Output | Should -Match '\d+ ms \(limit 5000 ms\)'
-        @([regex]::Matches($r.Output, '\d+ ms \(limit 6000 ms\)')).Count | Should -Be 3
-    }
-
-    It "uses the variable of the running OS before the shared one" {
-        $own = "BOLT_PERF_SCALE_$($script:CurrentPlatform.ToUpperInvariant())"
-        $r = Invoke-PerfFile -Environment @{ BOLT_PERF_SCALE = '2'; $own = '4' }
-
-        $r.Output | Should -Match '\d+ ms \(limit 2000 ms\)'
     }
 }
