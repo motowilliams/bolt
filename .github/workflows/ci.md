@@ -31,6 +31,8 @@ The workflow uses a **matrix strategy** to test on multiple platforms:
 
 **Fail-fast**: Disabled - all platforms complete testing even if one fails, providing complete coverage results.
 
+**Permissions**: The workflow token is read-only (`contents: read`), so any job that needs more must ask for it.
+
 ## Workflow Steps
 
 ### 1. Setup and Preparation
