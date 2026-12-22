@@ -369,10 +369,12 @@ exit 0
 
 Rules:
 - Modules are loaded from the task's own directory: `.build/` by default, or the directory you set with `-TaskDirectory`.
-- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not imported.
+- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not auto-imported.
 - Namespaced subdirectories of the default `.build/` (for example `.build/bicep/`) use their own modules. They don't get the parent's modules, and the parent's tasks don't get theirs. Namespaced subdirectories apply only to the default `.build/` directory; a custom `-TaskDirectory` is scanned without them.
 - Only `*.psm1` files are imported. Other scripts in the directory are not loaded.
-- Use `-Verbose` to see which modules are imported.
+- Modules outside the project directory are skipped with a warning.
+- Running a task file directly (without `bolt.ps1`) imports nothing (see [Running a Task Script Directly](#running-a-task-script-directly)).
+- Use `-Verbose` to see Bolt's `Auto-importing shared module:` lines for auto-imported modules.
 
 ### Task Parameter Limitations
 
