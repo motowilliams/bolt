@@ -369,10 +369,40 @@ exit 0
 
 Rules:
 - Modules are loaded from the task's own directory: `.build/` by default, or the directory you set with `-TaskDirectory`.
-- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not imported.
+- Only that directory is scanned, and the scan is not recursive. A module in a folder below it (for example `.build/lib/`) is not auto-imported.
 - Namespaced subdirectories of the default `.build/` (for example `.build/bicep/`) use their own modules. They don't get the parent's modules, and the parent's tasks don't get theirs. Namespaced subdirectories apply only to the default `.build/` directory; a custom `-TaskDirectory` is scanned without them.
 - Only `*.psm1` files are imported. Other scripts in the directory are not loaded.
-- Use `-Verbose` to see which modules are imported.
+- Modules outside the project directory are skipped with a warning.
+- Running a task file directly (without `bolt.ps1`) imports nothing (see [Running a Task Script Directly](#running-a-task-script-directly)).
+- Use `-Verbose` to see Bolt's `Auto-importing shared module:` lines for auto-imported modules.
+
+#### Sharing One Module Across Folders
+
+When tasks in several folders need the same module, keep one copy in a subfolder such as `.build/lib/Common.psm1` and import it from each task using `Import-Module` and `$TaskScriptRoot` (Bolt sets `$TaskScriptRoot` to the task's own directory):
+
+```powershell
+# .build/bicep/Invoke-Build.ps1
+# TASK: build
+# DESCRIPTION: Builds Bicep templates
+# DEPENDS:
+
+Import-Module -Name (Join-Path -Path $TaskScriptRoot -ChildPath '..' | Join-Path -ChildPath 'lib' | Join-Path -ChildPath 'Common.psm1')
+
+Write-Host "Writing to $(Get-ArtifactPath -Name 'main.json')" -ForegroundColor Cyan
+exit 0
+```
+
+From a task directly in `.build/`, drop `'..'`:
+
+```powershell
+Import-Module -Name (Join-Path -Path $TaskScriptRoot -ChildPath 'lib' | Join-Path -ChildPath 'Common.psm1')
+```
+
+Notes:
+- With the default `.build/` directory, use a lowercase folder name such as `.build/lib/`. Bolt scans it as a namespace, finds no `Invoke-*.ps1` files, and adds no tasks and no warning.
+- Folders whose names start with a dot or underscore (such as `.build/.tools/` or `.build/_tools/`) also work, but under the default `.build/` Bolt prints a `Skipping directory` warning on every run because namespace names allow only lowercase letters, numbers, and hyphens.
+- The module's functions are available only after the task runs `Import-Module`.
+- Bolt's `Auto-importing shared module:` `-Verbose` message appears only for auto-imported modules (though `-Verbose` also shows PowerShell's own `Import-Module` messages when the task imports a module).
 
 ### Task Parameter Limitations
 
