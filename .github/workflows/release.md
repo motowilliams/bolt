@@ -191,7 +191,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 Creates the GitHub release (passing `GITHUB_TOKEN` through the `token:` input) with:
 - Release notes from CHANGELOG.md
 - The `Bolt-{version}.zip` file and its checksum
-- Starter package zips and checksums (if any exist)
+- Starter package zips and checksums (the release fails if no file matches these patterns)
 - Pre-release flag based on version format
 
 **Pre-release Detection**: Versions containing `-` are marked as pre-releases.

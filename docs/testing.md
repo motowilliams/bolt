@@ -100,8 +100,8 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Tag: `Core`, `PerfLimits` (the child-process tests: `Perf`, `PerfLimits`)
 
 - **`tests/ActionPinning.Tests.ps1`** - GitHub Actions pinning and Dependabot config
-  - Checks that every non-local `uses:` line in `.github/workflows/*.yml` and `*.yaml` is pinned to a 40-character lowercase hex commit SHA with a `# vN[.N[.N]]` version comment
-  - Checks that each workflow action is on a Node 24 major (`actions/checkout`, `actions/cache`, `actions/setup-node` v5+; `actions/upload-artifact` v6+; `softprops/action-gh-release` v3+; `cloudflare/wrangler-action` v4+)
+  - Checks that every non-local `uses:` line in `.github/workflows/*.yml` and `*.yaml` (skipping `./` local actions and `docker://` references) is pinned to a 40-character lowercase hex commit SHA with a `# vN[.N[.N]]` version comment
+  - Checks that the listed workflow actions are on a Node 24 major (`actions/checkout`, `actions/cache`, `actions/setup-node` v5+; `actions/upload-artifact` v6+; `softprops/action-gh-release` v3+; `cloudflare/wrangler-action` v4+)
   - Checks that `.github/dependabot.yml` declares `version: 2`, `updates:`, and a `github-actions` entry for `/` with a schedule interval (`daily`, `weekly`, or `monthly`)
   - Tag: `Core`, `Workflow`
 

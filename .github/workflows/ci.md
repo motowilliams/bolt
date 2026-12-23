@@ -336,7 +336,7 @@ macOS timings are not measured here.
 - **Read-only operations** - CI only validates, doesn't modify repository
 - **Artifact retention** - 30 days, contains no sensitive data
 - **PowerShell execution** - Runs in isolated GitHub Actions runner
-- **Pinned actions** - Every GitHub Action in `.github/workflows/` is pinned to a full commit SHA with a version comment, on a Node 24 major, and `.github/dependabot.yml` checks for weekly updates
+- **Pinned actions** - Every GitHub Action in `.github/workflows/` is pinned to a full commit SHA with a version comment, the actions listed in `tests/ActionPinning.Tests.ps1` are on Node 24 majors, and `.github/dependabot.yml` checks for weekly updates
 
 ## Status Badge
 
