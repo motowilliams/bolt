@@ -51,8 +51,9 @@ jobs:
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # The action's default (3.90.0) does not read wrangler.jsonc and fails with
-          # "Missing entry-point". Pin a current release instead.
+          # Without wranglerVersion, the action uses a Wrangler already on the
+          # runner, or installs Wrangler 4. Pin an exact release that reads
+          # wrangler.jsonc so a deploy does not change when a new one ships.
           wranglerVersion: '4.171.0'
           workingDirectory: worker
 
