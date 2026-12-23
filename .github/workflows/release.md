@@ -41,7 +41,7 @@ The workflow runs on **Ubuntu (Linux)** only for consistent release builds:
 
 #### Checkout Code
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@<commit-sha> # v7.0.1
   with:
     fetch-depth: 0  # Full history for changelog
 ```
@@ -174,7 +174,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 ### 9. GitHub Release Creation
 
 ```yaml
-- uses: softprops/action-gh-release@v2
+- uses: softprops/action-gh-release@<commit-sha> # v3.1.0
   with:
     body_path: release-notes.md
     files: |
@@ -184,9 +184,11 @@ Extracts the relevant section from CHANGELOG.md for this version.
       release/bolt-starter-*.zip.sha256
     draft: false
     prerelease: ${{ contains(steps.version.outputs.VERSION, '-') }}
+    fail_on_unmatched_files: true
+    token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Creates the GitHub release with:
+Creates the GitHub release (passing `GITHUB_TOKEN` through the `token:` input) with:
 - Release notes from CHANGELOG.md
 - The `Bolt-{version}.zip` file and its checksum
 - Starter package zips and checksums (if any exist)
@@ -339,20 +341,20 @@ The release workflow:
 - ✅ Validates changelog entries before releasing
 - ✅ Generates SHA256 checksums for verification
 - ✅ Packages starter toolchains separately from the release package
-- ✅ Uses official GitHub Actions (no third-party code execution)
+- Pins every workflow action to a full commit SHA with a version comment (checked by `tests/ActionPinning.Tests.ps1`)
 
 ## Maintenance
 
 ### Updating Dependencies
 
-The workflow uses these external actions:
-- `actions/checkout@v4` - Repository checkout
-- `actions/upload-artifact@v4` - Artifact uploading
-- `softprops/action-gh-release@v2` - Release creation
+The workflow uses these external actions (each pinned to a full commit SHA with a version comment in `.github/workflows/release.yml`, on Node 24 majors):
+- `actions/checkout` (`v7.0.1`) - Repository checkout
+- `actions/upload-artifact` (`v7.0.2`) - Artifact uploading
+- `softprops/action-gh-release` (`v3.1.0`) - Release creation
 
 **Update process**:
-1. Check for new versions in GitHub Actions marketplace
-2. Update version tags in `.github/workflows/release.yml`
+1. Review weekly Dependabot pull requests (configured in `.github/dependabot.yml`) and check each pinned SHA against the upstream tag, or look up the commit SHA for a new release tag manually
+2. Pin the full 40-character lowercase hex commit SHA with a `# vX.Y.Z` version comment in `.github/workflows/release.yml` (enforced by `tests/ActionPinning.Tests.ps1`)
 3. Test with a pre-release tag
 4. Update this documentation if behavior changes
 

@@ -39,7 +39,7 @@ The workflow uses a **matrix strategy** to test on multiple platforms:
 
 #### Checkout Code
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@<commit-sha> # v7.0.1
 ```
 Retrieves the repository code at the commit being tested.
 
@@ -59,7 +59,7 @@ Displays environment information for debugging. Bolt requires PowerShell 7.0+.
 ### 2. Dependency Installation
 
 #### PowerShell Modules Cache
-Caches Pester modules to speed up builds:
+Caches Pester modules (`actions/cache@<commit-sha> # v6.1.0`) to speed up builds:
 - **Linux and macOS**: `~/.local/share/powershell/Modules`
 - **Windows**: `~/Documents/PowerShell/Modules`
 - **Cache key**: Based on OS + `ci.yml` hash
@@ -146,7 +146,7 @@ Invoke-Pester -Configuration $config
 
 #### Upload Test Artifacts
 ```yaml
-- uses: actions/upload-artifact@v4
+- uses: actions/upload-artifact@<commit-sha> # v7.0.2
   if: always()
 ```
 - **Artifact names**: `test-results-ubuntu-latest`, `test-results-windows-latest`, `test-results-macos-latest`
@@ -235,6 +235,7 @@ Tests use tags for targeted execution:
 | `tests/PerfLimits.Tests.ps1` | The limit helpers in `tests/PerfLimits.ps1` (`Core`), and `Performance.Tests.ps1` run in child `pwsh` with different `BOLT_PERF_*` values (`Perf`) | None |
 | `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |
 | `tests/ReleasePackage.Tests.ps1` | `Build-ReleasePackage.ps1` output and the `release.yml` step order | None |
+| `tests/ActionPinning.Tests.ps1` | Workflow actions are pinned to 40-char commit SHAs with version comments, on Node 24 majors, and `.github/dependabot.yml` checks `github-actions` (`Core`, `Workflow`) | None |
 | `packages/.build-bicep/tests/Tasks.Tests.ps1` | Bicep task validation | Bicep CLI |
 | `packages/.build-bicep/tests/Integration.Tests.ps1` | End-to-end integration | Bicep CLI |
 | `tests/fixtures/*.ps1` | Mock tasks for testing | None |
@@ -335,6 +336,7 @@ macOS timings are not measured here.
 - **Read-only operations** - CI only validates, doesn't modify repository
 - **Artifact retention** - 30 days, contains no sensitive data
 - **PowerShell execution** - Runs in isolated GitHub Actions runner
+- **Pinned actions** - Every GitHub Action in `.github/workflows/` is pinned to a full commit SHA with a version comment, on a Node 24 major, and `.github/dependabot.yml` checks for weekly updates
 
 ## Status Badge
 
@@ -359,6 +361,8 @@ To update Pester or Bicep versions:
 1. Modify version in installation steps
 2. Update cache key in `ci.yml` (forces cache refresh)
 3. Test locally before committing
+
+Dependabot (`.github/dependabot.yml`) opens weekly pull requests to update pinned GitHub Actions. Check each Dependabot PR against the upstream tag before merging, and keep every `uses:` line pinned to a full 40-character lowercase hex commit SHA with a version comment (such as `# v7.0.1`); `tests/ActionPinning.Tests.ps1` enforces this.
 
 ### Adding New Test Tags
 
