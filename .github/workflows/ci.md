@@ -24,7 +24,7 @@ The `test` job runs a matrix with `fail-fast: false` so all platforms finish eve
 - Only the `macos-latest` (arm64) runner is tested; the Intel Mac runner is not tested.
 - The macOS runner has the Bicep CLI already, so there is no Bicep install step on macOS.
 - `Install Terraform CLI (macOS)` installs `hashicorp/tap/terraform` with Homebrew (if `terraform` is missing) because the macOS runner has neither Terraform nor Docker; the Terraform integration tests (`packages/.build-terraform/tests/Integration.Tests.ps1`) call `Set-ItResult -Skipped` inside `BeforeAll` when neither `terraform` nor `docker` is found, which fails instead of skipping.
-- `Install Go (macOS)` installs Go with Homebrew (if `go` is missing) because the macOS runner has neither Go nor Docker; the Golang integration tests (`packages/.build-golang/tests/Integration.Tests.ps1`) skip when neither `go` nor `docker` is found.
+- `Install Go (macOS)` installs Go with Homebrew (if `go` is missing) because the macOS runner has no `go` on PATH and no Docker; the Golang integration tests (`packages/.build-golang/tests/Integration.Tests.ps1`) skip when neither `go` nor `docker` is found.
 
 ## Permissions and Pinned Actions
 
