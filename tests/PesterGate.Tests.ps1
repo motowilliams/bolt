@@ -13,8 +13,15 @@
 #         Result is 'Failed', FailedCount > 0, FailedContainersCount > 0, FailedBlocksCount > 0
 #     NotRunCount and SkippedCount are NOT failures: the Core and Bicep-Tasks stages leave out tests by
 #     tag, and some tests skip on some OSes.
-#     A property that is missing or $null counts as 0 (and a missing Result is not 'Failed'). A $null
-#     result object throws, because the gate cannot prove that anything ran.
+#     On an object that has a Result property, a count that is missing or $null counts as 0 (and a $null
+#     Result is not 'Failed'). The gate fails closed on anything that is not a Pester result: a $null
+#     object, an object with no Result property (an empty object), a plain string, or an array of
+#     results all throw, with the stage name in the message, because the gate cannot prove that
+#     anything ran.
+#   - Why this is hardening: with the old FailedCount check, a failed container did not turn the CI
+#     step red through the check itself. The step ended red only because Pester sets the exit code and
+#     the pwsh step wrapper exits with it. The gate now fails on its own, does not depend on that side
+#     effect, and gives a clear message.
 #   - The message keeps the old wording. With -Stage 'Core' or 'Bicep-Tasks':
 #         "<Stage> tests failed: <FailedCount> test(s)"
 #     With -Stage 'Test suite':
@@ -25,6 +32,10 @@
 #   - ci.yml dot-sources tests/PesterGate.ps1 and calls Assert-PesterResult on the result of each of its
 #     three Invoke-Pester gates, in the same step. The stages are, in file order: Core, Bicep-Tasks,
 #     Test suite. An uncaught throw ends a pwsh step with a non-zero exit code.
+#   - Each gate line, trimmed, is EXACTLY:  Assert-PesterResult -Result $<variable> -Stage '<Stage>'
+#     with nothing else on the line, and it is not inside a block (try, if and so on). Those three steps
+#     have no continue-on-error and no step-level if: key, so nothing can skip the gate or hide its
+#     throw.
 #
 # The workflow is read as text with comments removed. No YAML module is needed. The behavior tests run
 # Invoke-Pester in a child pwsh on throwaway test files in a unique folder under the temp directory.
@@ -84,6 +95,33 @@ BeforeAll {
         }
     }
 
+    # Problems with one gate step. $Text is the step (from its "- name:" line to the next step), $Variable
+    # holds the Invoke-Pester result. Returns one string per problem; no output means the step is fine.
+    function Get-GateProblem {
+        param([string[]]$Text, [string]$Variable, [string]$Stage)
+        $expected = "Assert-PesterResult -Result `$$Variable -Stage '$Stage'"
+        $found = @(0..($Text.Count - 1) | Where-Object { $Text[$_] -match '\bAssert-PesterResult\b' })
+        if ($found.Count -ne 1) { "expected exactly one Assert-PesterResult line, found $($found.Count)" }
+        foreach ($i in $found) {
+            if ($Text[$i].Trim() -cne $expected) { "the gate line is not exactly: $expected (found: $($Text[$i].Trim()))" }
+        }
+        if (@($Text | Where-Object { $_ -match '^\s*(-\s+)?continue-on-error\s*:' }).Count -gt 0) { 'the step has continue-on-error' }
+        if (@($Text | Where-Object { $_ -match '^\s*(-\s+)?if\s*:' }).Count -gt 0) { 'the step has an if: key' }
+        if (@($Text | Where-Object { $_ -match '\b(try|catch|trap)\b' }).Count -gt 0) { 'the step uses try, catch or trap' }
+        # Brace depth just before the gate line, counted from the run: line. 0 means the gate line is at the
+        # top level of the script. Expressions such as ${{ matrix.os }} are removed first.
+        $run = @(0..($Text.Count - 1) | Where-Object { $Text[$_] -match '^\s*run\s*:' })
+        if ($run.Count -eq 0) { 'the step has no run: key' }
+        elseif ($found.Count -gt 0) {
+            $depth = 0
+            for ($n = $run[0] + 1; $n -lt $found[0]; $n++) {
+                $flat = $Text[$n] -replace '\$\{\{.*?\}\}', ''
+                $depth += ([regex]::Matches($flat, '\{')).Count - ([regex]::Matches($flat, '\}')).Count
+            }
+            if ($depth -ne 0) { "the gate line is inside a block (brace depth $depth)" }
+        }
+    }
+
     if (Test-Path -Path $script:Workflow) {
         $script:Lines = @(Get-WorkflowLine -Path $script:Workflow)
         $script:Gates = @(Get-PesterGate -Lines $script:Lines)
@@ -105,7 +143,7 @@ Describe "ci.yml sends every Pester result through the gate helper" -Tag "Core",
         @($script:Gates | Where-Object { -not $_.Variable }).Count | Should -Be 0 -Because 'a result that is not kept cannot be checked'
     }
 
-    It "dot-sources tests/PesterGate.ps1 in the same step, before the Invoke-Pester call is checked" {
+    It "dot-sources tests/PesterGate.ps1 in the same step as each Invoke-Pester call (presence only; order is checked below)" {
         $script:Gates.Count | Should -Be 3
         $missing = @($script:Gates | Where-Object { $_.DotSource.Count -eq 0 } | ForEach-Object { $_.Step })
         $missing | Should -BeNullOrEmpty -Because 'each step is its own shell, so each one has to dot-source the helper'
@@ -138,6 +176,117 @@ Describe "ci.yml sends every Pester result through the gate helper" -Tag "Core",
                 $_.DotSource.Count -eq 0 -or $_.AssertLines.Count -eq 0 -or ($_.DotSource | Measure-Object -Minimum).Minimum -gt ($_.AssertLines | Measure-Object -Minimum).Minimum
             } | ForEach-Object { $_.Step })
         $late | Should -BeNullOrEmpty
+    }
+
+    It "has an exact, unconditional gate line in the <Stage> step" -ForEach @(
+        @{ Index = 0; Stage = 'Core' }
+        @{ Index = 1; Stage = 'Bicep-Tasks' }
+        @{ Index = 2; Stage = 'Test suite' }
+    ) {
+        $script:Gates.Count | Should -Be 3
+        $gate = $script:Gates[$Index]
+        $gate.Variable | Should -Not -BeNullOrEmpty
+        $problems = @(Get-GateProblem -Text $gate.Text -Variable $gate.Variable -Stage $Stage)
+        $problems | Should -BeNullOrEmpty -Because "the gate line must be exactly: Assert-PesterResult -Result `$$($gate.Variable) -Stage '$Stage'"
+    }
+}
+
+Describe "The gate step checker (guards for the exact gate line tests)" -Tag "Core", "Workflow" {
+
+    It "accepts a good step, also with a balanced if inside an expression" {
+        $good = @'
+- name: Run
+  shell: pwsh
+  run: |
+    . ./tests/PesterGate.ps1
+    $r = Invoke-Pester -Tag Core -PassThru
+    Write-Host "Failed: $(if ($r.FailedCount -gt 0) { 'Red' } else { 'Green' }) ${{ matrix.os }}"
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@ -split '\r?\n'
+        @(Get-GateProblem -Text $good -Variable 'r' -Stage 'Core') | Should -BeNullOrEmpty
+    }
+
+    It "rejects <Name>" -ForEach @(
+        @{ Name = 'an if around the gate line on one line'; Needle = 'not exactly'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    if ($false) { Assert-PesterResult -Result $r -Stage 'Core' }
+'@
+        }
+        @{ Name = 'a try and catch around the gate line'; Needle = 'try, catch or trap'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    try {
+      Assert-PesterResult -Result $r -Stage 'Core'
+    } catch { Write-Host 'ignored' }
+'@
+        }
+        @{ Name = 'a multi-line if block around the gate line'; Needle = 'inside a block'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    if ($env:SKIP_GATE -ne '1') {
+      Assert-PesterResult -Result $r -Stage 'Core'
+    }
+'@
+        }
+        @{ Name = '-ErrorAction on the gate line'; Needle = 'not exactly'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core' -ErrorAction SilentlyContinue
+'@
+        }
+        @{ Name = 'continue-on-error on the step'; Needle = 'continue-on-error'; Text = @'
+- name: Run
+  continue-on-error: true
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+        @{ Name = 'an if: key on the step'; Needle = 'if: key'; Text = @'
+- name: Run
+  if: always()
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+        @{ Name = 'the wrong variable'; Needle = 'not exactly'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $other -Stage 'Core'
+'@
+        }
+        @{ Name = 'the wrong stage'; Needle = 'not exactly'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Bicep-Tasks'
+'@
+        }
+        @{ Name = 'no gate line'; Needle = 'exactly one Assert-PesterResult'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+'@
+        }
+        @{ Name = 'two gate lines'; Needle = 'exactly one Assert-PesterResult'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core'
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+    ) {
+        $problems = @(Get-GateProblem -Text ($Text -split '\r?\n') -Variable 'r' -Stage 'Core')
+        $problems.Count | Should -BeGreaterThan 0
+        ($problems -join '; ') | Should -BeLike "*$Needle*"
     }
 }
 
@@ -202,20 +351,44 @@ Describe "Assert-PesterResult" -Tag "Core", "Workflow" {
         Assert-GateLoaded
         { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Passed' }) -Stage 'Core' } | Should -Not -Throw
         { Assert-PesterResult -Result ([PSCustomObject]@{ Result = $null; FailedCount = $null; FailedContainersCount = $null; FailedBlocksCount = $null }) -Stage 'Core' } | Should -Not -Throw
-        { Assert-PesterResult -Result ([PSCustomObject]@{}) -Stage 'Core' } | Should -Not -Throw
     }
 
     It "still fails on a real failure when the other properties are missing" {
         Assert-GateLoaded
-        { Assert-PesterResult -Result ([PSCustomObject]@{ FailedContainersCount = 1 }) -Stage 'Core' } | Should -Throw
-        { Assert-PesterResult -Result ([PSCustomObject]@{ FailedBlocksCount = 1 }) -Stage 'Core' } | Should -Throw
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Passed'; FailedContainersCount = 1 }) -Stage 'Core' } | Should -Throw
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Passed'; FailedBlocksCount = 1 }) -Stage 'Core' } | Should -Throw
         { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Failed' }) -Stage 'Core' } | Should -Throw
-        { Assert-PesterResult -Result ([PSCustomObject]@{ FailedCount = 1 }) -Stage 'Core' } | Should -Throw
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Passed'; FailedCount = 1 }) -Stage 'Core' } | Should -Throw
     }
 
-    It "throws with a clear message when there is no result object" {
+    It "throws with the stage and a no-result reason when there is no result object" {
         Assert-GateLoaded
-        { Assert-PesterResult -Result $null -Stage 'Core' } | Should -Throw -ExpectedMessage '*Core*'
+        $thrown = $null
+        try { Assert-PesterResult -Result $null -Stage 'Core' } catch { $thrown = $_.Exception.Message }
+        $thrown | Should -Not -BeNullOrEmpty -Because 'a null result proves nothing ran'
+        $thrown | Should -BeLike 'Core tests failed:*' -Because 'the message starts with the stage, like the other failures'
+        $thrown | Should -Match 'no .*result' -Because 'there is no count to show, so the message has to say the result is missing'
+    }
+
+    # The gate fails closed: only an object with a Result property is judged. These are not Pester results.
+    It "throws, with the stage in the message, for <Name> (not a Pester result)" -ForEach @(
+        @{ Name = 'an empty object'; Value = [PSCustomObject]@{} }
+        @{ Name = 'a plain string'; Value = 'Passed' }
+        @{ Name = 'an array of two results where one is Failed'; Value = @(
+                [PSCustomObject]@{ Result = 'Passed'; FailedCount = 0; FailedContainersCount = 0; FailedBlocksCount = 0 }
+                [PSCustomObject]@{ Result = 'Failed'; FailedCount = 2; FailedContainersCount = 1; FailedBlocksCount = 0 }
+            )
+        }
+    ) {
+        Assert-GateLoaded
+        { Assert-PesterResult -Result $Value -Stage 'Bicep-Tasks' } | Should -Throw -ExpectedMessage '*Bicep-Tasks*'
+    }
+
+    It "still judges an object with a Result property the same way (clean passes, Failed fails)" {
+        Assert-GateLoaded
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Passed' }) -Stage 'Core' } | Should -Not -Throw
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'NotRun'; NotRunCount = 9 }) -Stage 'Core' } | Should -Not -Throw
+        { Assert-PesterResult -Result ([PSCustomObject]@{ Result = 'Failed' }) -Stage 'Core' } | Should -Throw
     }
 }
 
@@ -299,9 +472,16 @@ Assert-PesterResult -Result $result -Stage $Stage
         $run.Output | Should -Match 'Test suite failed with'
     }
 
-    It "does not pass the broken file with the old FailedCount check (proof that the case is real)" {
+    It "shows that the old FailedCount check is False for a file Pester reports as Result Failed with 1 failed container" {
         $path = Join-Path -Path $script:Scratch -ChildPath 'BrokenDiscovery.Tests.ps1'
-        $old = & ([Environment]::ProcessPath) -NoProfile -NonInteractive -Command "`$r = Invoke-Pester -Path '$($path -replace "'", "''")' -PassThru -Output None; `$r.FailedCount -gt 0"
-        ($old | Select-Object -Last 1) | Should -Be 'False' -Because 'the old gate would let this broken file pass; if this ever changes, the gate tests need a new example'
+        $command = @'
+$r = Invoke-Pester -Path '__PATH__' -PassThru -Output None
+"RESULT=$($r.Result) FAILED=$($r.FailedCount) CONTAINERS=$($r.FailedContainersCount)"
+$r.FailedCount -gt 0
+'@.Replace('__PATH__', ($path -replace "'", "''"))
+        $old = @(& ([Environment]::ProcessPath) -NoProfile -NonInteractive -Command $command 2>&1 | ForEach-Object { "$_" })
+        # Without this line the test could pass when the child never ran Pester.
+        ($old -join "`n") | Should -Match 'RESULT=Failed FAILED=0 CONTAINERS=1' -Because 'the child has to really run Pester and see the failed container'
+        ($old | Select-Object -Last 1) | Should -Be 'False' -Because 'the old check looks only at FailedCount, so it does not see this file fail; if this ever changes, the gate tests need a new example'
     }
 }
