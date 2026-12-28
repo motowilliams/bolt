@@ -108,7 +108,7 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 - **`tests/PesterGate.Tests.ps1`** - CI Pester result gate (`tests/PesterGate.ps1`)
   - Tests `Assert-PesterResult`: throws when `Result` is `Failed`, when `FailedCount`, `FailedContainersCount`, or `FailedBlocksCount` is above 0, or when the value is not a single Pester result (`$null`, string, list, or object without a `Result` property); `Skipped` and `NotRun` tests are not failures
   - Runs real `Invoke-Pester` child `pwsh` checks on throwaway files, including a `BeforeDiscovery` throw (0 failed tests, 1 failed container) and a `BeforeAll` block failure
-  - Checks `.github/workflows/ci.yml` so every `Invoke-Pester` step dot-sources `tests/PesterGate.ps1` and has an exact, unconditional `Assert-PesterResult` line with no `continue-on-error`, `if:`, or `try`/`catch`
+  - Checks `.github/workflows/ci.yml` so every `Invoke-Pester` step uses a literal `run: |` block, dot-sources `tests/PesterGate.ps1`, and has an exact, unconditional `Assert-PesterResult` line with no step- or job-level `continue-on-error` or `if:`, no `exit` or `return` before the gate, and no `try`, `catch`, or `trap`
   - Tag: `Core`, `Workflow`
 
 - **`tests/security/Security.Tests.ps1`** - Security validation tests

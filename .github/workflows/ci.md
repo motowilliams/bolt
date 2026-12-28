@@ -54,10 +54,10 @@ The `test` job runs a matrix with `fail-fast: false` so all platforms finish eve
 
 Each of the three test steps (`Run Core Tests (Fast)`, `Run Bicep Tasks Tests (Requires Bicep)`, and `Run All Tests with NUnit XML Report`) dot-sources `tests/PesterGate.ps1` and calls `Assert-PesterResult` on its `Invoke-Pester` result.
 
-- **Why**: checking only `FailedCount` misses a test file or block that fails to load (for example, a throw in `BeforeDiscovery`), because Pester reports `FailedCount` as 0 with `FailedContainersCount` or `FailedBlocksCount` above 0. The old steps usually still failed because Pester sets `$LASTEXITCODE` and the `pwsh` step exits with it, but that is a side effect a later native command in the step could reset. `Assert-PesterResult` makes the failure explicit with a clear message.
+- **Why**: checking only `FailedCount` misses cases where a test file or block fails with `FailedCount` 0 (for example, a throw in `BeforeDiscovery` or `AfterAll`, where `FailedContainersCount` or `FailedBlocksCount` is above 0; a throw in `BeforeAll` also counts failing tests in that block). The old steps usually still failed because Pester sets `$LASTEXITCODE` and the `pwsh` step exits with it, but that is a side effect a later native command in the step could reset. `Assert-PesterResult` makes the failure explicit with a clear message.
 - **What fails**: `Assert-PesterResult` throws when `Result` is `Failed`, or when `FailedCount`, `FailedContainersCount`, or `FailedBlocksCount` is above 0. It also throws for anything that is not one Pester result (`$null`, a string, a list, or an object without a `Result` property). `Skipped` and `NotRun` (filtered) tests are not failures.
-- **Reading a failure**: a test file that fails to load logs a message such as `Core tests failed: 0 test(s), 1 failed container(s), 0 failed block(s), result Failed`. Check the Pester output above that line for the file or discovery/setup error.
-- **Guard tests**: `tests/PesterGate.Tests.ps1` (`Core`, `Workflow`) tests `Assert-PesterResult` and checks that every gate line in `ci.yml` is exact and unconditional. Any edit that drops or silences a gate fails `Run Core Tests (Fast)`.
+- **Reading a failure**: a failed gate throws an error that ends the step. For a test file that fails to load, `Core` and `Bicep-Tasks` print `<Stage> tests failed: 0 test(s), 1 failed container(s), 0 failed block(s), result Failed`, and the full-suite step prints `Test suite failed with 0 failure(s), 1 failed container(s), 0 failed block(s), result Failed`. Check the Pester output above that error for the file or discovery/setup failure.
+- **Guard tests**: `tests/PesterGate.Tests.ps1` (`Core`, `Workflow`) tests `Assert-PesterResult` and fails `Run Core Tests (Fast)` on most edits that weaken a gate: changing the exact gate line, step- or job-level `if:` or `continue-on-error`, a non-literal `run:` block, an `exit` or `return` before the gate, or `try`/`catch`/`trap`. It does not catch `$ErrorActionPreference` changes, reassigning the result variable to a fake `Passed` object, or hiding the gate line in a string or block comment.
 
 ## Performance Limits
 
@@ -88,7 +88,6 @@ Common Pester tags used in CI and the test suite (see [docs/testing.md](../../do
 ## Maintenance
 
 - **Adding an `Invoke-Pester` step**: capture the result with `-PassThru` (or `$config.Run.PassThru = $true`), dot-source `tests/PesterGate.ps1`, add an unconditional `Assert-PesterResult -Result $<var> -Stage '<Stage>'` line, and update `tests/PesterGate.Tests.ps1` to cover the new stage.
-
 - **Updating Pester or Bicep steps**: edit `ci.yml` and test locally. Because the cache keys hash `**/ci.yml`, editing `ci.yml` refreshes the caches automatically.
 - **Updating GitHub Actions**: review weekly Dependabot pull requests from `.github/dependabot.yml`, verify each pinned commit SHA against the upstream tag, and keep every `uses:` line pinned to a 40-character lowercase hex SHA with a version comment (enforced by `tests/ActionPinning.Tests.ps1`).
 - **Adding a platform**: add a standard runner label to the matrix (cost rule above), verify how Pester, Bicep, Terraform, and Go are provided on that runner, and check the PowerShell module cache path in `Cache PowerShell Modules`.
