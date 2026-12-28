@@ -184,21 +184,17 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "Running Core tests (no Bicep dependencies)..." -ForegroundColor Cyan
+          . ./tests/PesterGate.ps1
           $coreResult = Invoke-Pester -Tag Core -Output Detailed -PassThru
-          if ($coreResult.FailedCount -gt 0) {
-            Write-Error "Core tests failed: $($coreResult.FailedCount) test(s)"
-            exit 1
-          }
+          Assert-PesterResult -Result $coreResult -Stage 'Core'
 
       - name: Run Bicep Tasks Tests (Requires Bicep)
         shell: pwsh
         run: |
           Write-Host "Running Bicep-Tasks tests (Bicep required)..." -ForegroundColor Cyan
+          . ./tests/PesterGate.ps1
           $tasksResult = Invoke-Pester -Tag Bicep-Tasks -Output Detailed -PassThru
-          if ($tasksResult.FailedCount -gt 0) {
-            Write-Error "Bicep-Tasks tests failed: $($tasksResult.FailedCount) test(s)"
-            exit 1
-          }
+          Assert-PesterResult -Result $tasksResult -Stage 'Bicep-Tasks'
 
       - name: Run All Tests with NUnit XML Report
         shell: pwsh
@@ -214,6 +210,7 @@ jobs:
           BOLT_PERF_ENFORCE: ${{ vars.BOLT_PERF_ENFORCE }}
         run: |
           Write-Host "Generating test report..." -ForegroundColor Cyan
+          . ./tests/PesterGate.ps1
           $config = New-PesterConfiguration
           $config.Run.Path = @(
             'tests'
@@ -222,6 +219,7 @@ jobs:
             'packages/.build-terraform/tests'
           )
           $config.Run.Exit = $false
+          $config.Run.PassThru = $true
           $config.TestResult.Enabled = $true
           $config.TestResult.OutputFormat = 'NUnitXml'
           $config.TestResult.OutputPath = 'TestResults-${{ matrix.os }}.xml'
@@ -233,10 +231,7 @@ jobs:
           Write-Host "Tests Failed: $($result.FailedCount)" -ForegroundColor $(if ($result.FailedCount -gt 0) { 'Red' } else { 'Green' })
           Write-Host "Tests Skipped: $($result.SkippedCount)" -ForegroundColor Yellow
 
-          if ($result.FailedCount -gt 0) {
-            Write-Error "Test suite failed with $($result.FailedCount) failure(s)"
-            exit 1
-          }
+          Assert-PesterResult -Result $result -Stage 'Test suite'
 
       - name: Upload Test Results
         if: always() # Upload even if tests fail
