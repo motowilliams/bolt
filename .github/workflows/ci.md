@@ -22,9 +22,9 @@ The `test` job runs a matrix with `fail-fast: false` so all platforms finish eve
 
 **macOS details**:
 - Only the `macos-latest` (arm64) runner is tested; the Intel Mac runner is not tested.
-- The macOS runner image already includes the Bicep CLI, so there is no Bicep install step on macOS.
-- The macOS runner image does not include Terraform, so `Install Terraform CLI (macOS)` installs `hashicorp/tap/terraform` with Homebrew; without it, Terraform integration tests fail instead of skipping.
-- The macOS runner image does not include Go, so `Install Go (macOS)` installs Go with Homebrew; without it, Golang integration tests are skipped. The Ubuntu and Windows images ship with Go.
+- The macOS runner has the Bicep CLI already, so there is no Bicep install step on macOS.
+- `Install Terraform CLI (macOS)` installs `hashicorp/tap/terraform` with Homebrew (if `terraform` is missing) because the macOS runner has neither Terraform nor Docker; the Terraform integration tests (`packages/.build-terraform/tests/Integration.Tests.ps1`) call `Set-ItResult -Skipped` inside `BeforeAll` when neither `terraform` nor `docker` is found, which fails instead of skipping.
+- `Install Go (macOS)` installs Go with Homebrew (if `go` is missing) because the macOS runner has neither Go nor Docker; the Golang integration tests (`packages/.build-golang/tests/Integration.Tests.ps1`) skip when neither `go` nor `docker` is found.
 
 ## Permissions and Pinned Actions
 
@@ -35,14 +35,15 @@ The `test` job runs a matrix with `fail-fast: false` so all platforms finish eve
 ## Caches and Dependencies
 
 - **Cache keys**: `Cache PowerShell Modules` and `Cache Bicep CLI (Ubuntu)` / `Cache Bicep CLI (Windows)` key on `hashFiles('**/ci.yml')` (with OS-prefix `restore-keys`). Any edit to `ci.yml` refreshes the cache key automatically, so no manual cache-key change is needed.
-- **Pester**: `Install Pester` checks for Pester 5.0.0 or later and skips installation when a cached copy is already present.
-- **Bicep and Terraform**: Used only to test the starter packages, not Bolt's core orchestrator. `ci.yml` does not pin a fixed Bicep version (Ubuntu installs Azure CLI via `aka.ms/InstallAzureCLIDeb`, Windows installs `Microsoft.Bicep` via `winget`, and macOS uses the preinstalled CLI).
+- **Pester**: `Install Pester` checks for Pester 5.0.0 or later and skips installation when Pester 5.0.0 or later is already installed (cached or already on the image).
+- **Bicep**: Used only to test the Bicep starter package, not Bolt's core orchestrator. `ci.yml` does not pin a fixed Bicep version. `Install Bicep CLI (Ubuntu)` installs Azure CLI via `aka.ms/InstallAzureCLIDeb` only if `bicep` is missing (`command -v bicep`), `Install Bicep CLI (Windows)` installs `Microsoft.Bicep` via `winget` only if `C:\Program Files\Bicep CLI\bicep.exe` is missing, and macOS has the CLI already.
+- **Terraform**: Used only to test the Terraform starter package, not Bolt's core orchestrator. Installed only if `terraform` is missing on all three platforms: `apt` on Ubuntu (`Install Terraform CLI (Ubuntu)`), Chocolatey on Windows (`Install Terraform CLI (Windows)`), and Homebrew on macOS (`Install Terraform CLI (macOS)`).
 - **Shellcheck**: `Lint install.sh (Ubuntu)` runs `shellcheck install.sh` on Linux only; any finding fails the job.
 
 ## What CI Runs
 
 1. `Run Core Tests (Fast)`: runs `Invoke-Pester -Tag Core`.
-2. `Run Bicep Tasks Tests (Requires Bicep)`: runs `Invoke-Pester -Tag Bicep-Tasks`.
+2. `Run Bicep Tasks Tests (Requires Bicep)`: runs `Invoke-Pester -Tag Bicep-Tasks`. On Linux and macOS, this step does not pick up the Bicep package tests (`packages/.build-bicep/tests`); `Run All Tests with NUnit XML Report` runs them on all three platforms.
 3. `Run All Tests with NUnit XML Report`: runs Pester across `tests`, `packages/.build-bicep/tests`, `packages/.build-golang/tests`, and `packages/.build-terraform/tests`, writing `TestResults-{os}.xml`. Tests under `packages/.build-dotnet`, `packages/.build-python`, and `packages/.build-typescript` are not in the CI run path.
 4. `Upload Test Results`: uploads `TestResults-{os}.xml` as `test-results-{os}` with `if: always()` and 30-day retention.
 5. `Run Build Pipeline`: runs `pwsh -File bolt.ps1 build`. The repo's `.build/Invoke-Build.ps1`, `.build/Invoke-Format.ps1`, and `.build/Invoke-Lint.ps1` are placeholder TODO stubs, so this step does not compile Bicep or generate ARM JSON.
