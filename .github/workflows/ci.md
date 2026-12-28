@@ -44,11 +44,20 @@ The `test` job runs a matrix with `fail-fast: false` so all platforms finish eve
 
 1. `Run Core Tests (Fast)`: runs `Invoke-Pester -Tag Core`.
 2. `Run Bicep Tasks Tests (Requires Bicep)`: runs `Invoke-Pester -Tag Bicep-Tasks`. On Linux and macOS, this step does not pick up the Bicep package tests (`packages/.build-bicep/tests`); `Run All Tests with NUnit XML Report` runs them on all three platforms.
-3. `Run All Tests with NUnit XML Report`: runs Pester across `tests`, `packages/.build-bicep/tests`, `packages/.build-golang/tests`, and `packages/.build-terraform/tests`, writing `TestResults-{os}.xml`. Tests under `packages/.build-dotnet`, `packages/.build-python`, and `packages/.build-typescript` are not in the CI run path.
+3. `Run All Tests with NUnit XML Report`: sets `$config.Run.PassThru = $true` so it gets a real Pester result (previously it checked an empty result), runs Pester across `tests`, `packages/.build-bicep/tests`, `packages/.build-golang/tests`, and `packages/.build-terraform/tests`, and writes `TestResults-{os}.xml`. Tests under `packages/.build-dotnet`, `packages/.build-python`, and `packages/.build-typescript` are not in the CI run path.
 4. `Upload Test Results`: uploads `TestResults-{os}.xml` as `test-results-{os}` with `if: always()` and 30-day retention.
 5. `Run Build Pipeline`: runs `pwsh -File bolt.ps1 build`. The repo's `.build/Invoke-Build.ps1`, `.build/Invoke-Format.ps1`, and `.build/Invoke-Lint.ps1` are placeholder TODO stubs, so this step does not compile Bicep or generate ARM JSON.
 6. `Verify Build Artifacts`: checks that compiled `.json` files exist under `packages/.build-bicep/tests/iac/` (created by the Bicep test steps).
 7. `Test Manifest Generation`: creates a temporary sample module, runs `infra/generate-manifest.ps1`, validates the generated `.psd1` with `Test-ModuleManifest`, and removes the temporary folder.
+
+### Pester Gate
+
+Each of the three test steps (`Run Core Tests (Fast)`, `Run Bicep Tasks Tests (Requires Bicep)`, and `Run All Tests with NUnit XML Report`) dot-sources `tests/PesterGate.ps1` and calls `Assert-PesterResult` on its `Invoke-Pester` result.
+
+- **Why**: checking only `FailedCount` misses a test file or block that fails to load (for example, a throw in `BeforeDiscovery`), because Pester reports `FailedCount` as 0 with `FailedContainersCount` or `FailedBlocksCount` above 0. The old steps usually still failed because Pester sets `$LASTEXITCODE` and the `pwsh` step exits with it, but that is a side effect a later native command in the step could reset. `Assert-PesterResult` makes the failure explicit with a clear message.
+- **What fails**: `Assert-PesterResult` throws when `Result` is `Failed`, or when `FailedCount`, `FailedContainersCount`, or `FailedBlocksCount` is above 0. It also throws for anything that is not one Pester result (`$null`, a string, a list, or an object without a `Result` property). `Skipped` and `NotRun` (filtered) tests are not failures.
+- **Reading a failure**: a test file that fails to load logs a message such as `Core tests failed: 0 test(s), 1 failed container(s), 0 failed block(s), result Failed`. Check the Pester output above that line for the file or discovery/setup error.
+- **Guard tests**: `tests/PesterGate.Tests.ps1` (`Core`, `Workflow`) tests `Assert-PesterResult` and checks that every gate line in `ci.yml` is exact and unconditional. Any edit that drops or silences a gate fails `Run Core Tests (Fast)`.
 
 ## Performance Limits
 
@@ -74,9 +83,11 @@ Common Pester tags used in CI and the test suite (see [docs/testing.md](../../do
 - `Terraform-Tasks`: Terraform starter package tests (requires Terraform)
 - `Security`: input and path validation, git output sanitization, atomic file creation, and execution policy tests (`tests/security/Security.Tests.ps1`)
 - `Perf` / `PerfLimits`: performance baselines and limit-helper tests
-- `Workflow`: workflow permissions, action pinning, and Dependabot config tests (`tests/WorkflowPermissions.Tests.ps1`, `tests/ActionPinning.Tests.ps1`)
+- `Workflow`: workflow permissions, action pinning, Dependabot config, and Pester gate tests (`tests/WorkflowPermissions.Tests.ps1`, `tests/ActionPinning.Tests.ps1`, `tests/PesterGate.Tests.ps1`)
 
 ## Maintenance
+
+- **Adding an `Invoke-Pester` step**: capture the result with `-PassThru` (or `$config.Run.PassThru = $true`), dot-source `tests/PesterGate.ps1`, add an unconditional `Assert-PesterResult -Result $<var> -Stage '<Stage>'` line, and update `tests/PesterGate.Tests.ps1` to cover the new stage.
 
 - **Updating Pester or Bicep steps**: edit `ci.yml` and test locally. Because the cache keys hash `**/ci.yml`, editing `ci.yml` refreshes the caches automatically.
 - **Updating GitHub Actions**: review weekly Dependabot pull requests from `.github/dependabot.yml`, verify each pinned commit SHA against the upstream tag, and keep every `uses:` line pinned to a 40-character lowercase hex SHA with a version comment (enforced by `tests/ActionPinning.Tests.ps1`).
