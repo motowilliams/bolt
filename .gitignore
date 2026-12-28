@@ -307,5 +307,6 @@ logs/
 temp/
 test-module/**/*
 .claude/settings.local.json
+.project-agents/
 
 worker/.wrangler/
