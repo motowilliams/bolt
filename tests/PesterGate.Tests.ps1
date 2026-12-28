@@ -4,8 +4,10 @@
 #
 # Pester can fail a whole test file (a "container") without counting one failed test. For example, when
 # a BeforeDiscovery block throws, Invoke-Pester -PassThru returns Result=Failed, Passed=0, Failed=0 and
-# FailedContainersCount=1. A gate that checks only FailedCount lets CI stay green while a file of tests
-# never ran. The rule:
+# FailedContainersCount=1. A gate that checks only FailedCount does not see that. The old gates usually
+# still failed the step, through Pester's exit code (LASTEXITCODE, which the Actions pwsh wrapper exits
+# with). That is a side effect that a later native command can reset. The explicit gate below makes the
+# failure explicit, with a clear message. The rule:
 #
 #   - tests/PesterGate.ps1 defines Assert-PesterResult -Result <object> -Stage <string>.
 #     The object is what Invoke-Pester -PassThru returns. The function returns nothing when the result is
@@ -112,7 +114,12 @@ BeforeAll {
         # top level of the script. Expressions such as ${{ matrix.os }} are removed first.
         $run = @(0..($Text.Count - 1) | Where-Object { $Text[$_] -match '^\s*run\s*:' })
         if ($run.Count -eq 0) { 'the step has no run: key' }
-        elseif ($found.Count -gt 0) {
+        elseif ($Text[$run[0]] -notmatch '^\s*run\s*:\s*\|\s*$') { 'the run: key is not a literal block (run: |)' }
+        if ($run.Count -gt 0 -and $found.Count -gt 0) {
+            $early = @($run[0]..($found[0] - 1) | Where-Object { $_ -gt $run[0] -and $Text[$_] -match '(^\s*|;\s*)(exit|return)\b' })
+            if ($early.Count -gt 0) { 'an exit or return comes before the gate line' }
+        }
+        if ($run.Count -gt 0 -and $found.Count -gt 0) {
             $depth = 0
             for ($n = $run[0] + 1; $n -lt $found[0]; $n++) {
                 $flat = $Text[$n] -replace '\$\{\{.*?\}\}', ''
@@ -120,6 +127,19 @@ BeforeAll {
             }
             if ($depth -ne 0) { "the gate line is inside a block (brace depth $depth)" }
         }
+    }
+
+    # Problems with the job itself: the lines between "  <Job>:" and its "steps:" key must not hold
+    # continue-on-error or an if: key, because either one can hide or skip every gate in the job.
+    function Get-JobProblem {
+        param([string[]]$Lines, [string]$Job)
+        $start = @(0..($Lines.Count - 1) | Where-Object { $Lines[$_] -match "^  $([regex]::Escape($Job))\s*:\s*$" })
+        if ($start.Count -ne 1) { "expected exactly one job named $Job, found $($start.Count)"; return }
+        $steps = @($start[0]..($Lines.Count - 1) | Where-Object { $_ -gt $start[0] -and $Lines[$_] -match '^    steps\s*:' })
+        if ($steps.Count -eq 0) { "the job $Job has no steps: key"; return }
+        $header = @($Lines[($start[0] + 1)..($steps[0] - 1)])
+        if (@($header | Where-Object { $_ -match '^\s*continue-on-error\s*:' }).Count -gt 0) { "the job $Job has continue-on-error" }
+        if (@($header | Where-Object { $_ -match '^\s*if\s*:' }).Count -gt 0) { "the job $Job has an if: key" }
     }
 
     if (Test-Path -Path $script:Workflow) {
@@ -188,6 +208,31 @@ Describe "ci.yml sends every Pester result through the gate helper" -Tag "Core",
         $gate.Variable | Should -Not -BeNullOrEmpty
         $problems = @(Get-GateProblem -Text $gate.Text -Variable $gate.Variable -Stage $Stage)
         $problems | Should -BeNullOrEmpty -Because "the gate line must be exactly: Assert-PesterResult -Result `$$($gate.Variable) -Stage '$Stage'"
+    }
+
+    It "has no continue-on-error and no if: key on the test job" {
+        @(Get-JobProblem -Lines $script:Lines -Job 'test') | Should -BeNullOrEmpty
+    }
+}
+
+Describe "The job checker (guards for the job level test)" -Tag "Core", "Workflow" {
+
+    It "accepts a job with neither key" {
+        $lines = @('jobs:', '  test:', '    runs-on: ubuntu-latest', '    steps:', '      - name: a')
+        @(Get-JobProblem -Lines $lines -Job 'test') | Should -BeNullOrEmpty
+    }
+
+    It "rejects <Name>" -ForEach @(
+        @{ Name = 'continue-on-error on the job'; Key = '    continue-on-error: true'; Needle = 'continue-on-error' }
+        @{ Name = 'an if: key on the job'; Key = '    if: github.event_name == ''push'''; Needle = 'if: key' }
+    ) {
+        $lines = @('jobs:', '  test:', $Key, '    runs-on: ubuntu-latest', '    steps:', '      - name: a')
+        (@(Get-JobProblem -Lines $lines -Job 'test') -join '; ') | Should -BeLike "*$Needle*"
+    }
+
+    It "does not mistake a step-level key for a job-level key" {
+        $lines = @('jobs:', '  test:', '    runs-on: ubuntu-latest', '    steps:', '      - name: a', '        if: always()')
+        @(Get-JobProblem -Lines $lines -Job 'test') | Should -BeNullOrEmpty
     }
 }
 
@@ -267,6 +312,35 @@ Describe "The gate step checker (guards for the exact gate line tests)" -Tag "Co
   run: |
     $r = Invoke-Pester -Tag Core -PassThru
     Assert-PesterResult -Result $r -Stage 'Bicep-Tasks'
+'@
+        }
+        @{ Name = 'a folded run: > block'; Needle = 'literal block'; Text = @'
+- name: Run
+  run: >
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+        @{ Name = 'a run: |- block'; Needle = 'literal block'; Text = @'
+- name: Run
+  run: |-
+    $r = Invoke-Pester -Tag Core -PassThru
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+        @{ Name = 'an exit before the gate line'; Needle = 'exit or return'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru
+    exit 0
+    Assert-PesterResult -Result $r -Stage 'Core'
+'@
+        }
+        @{ Name = 'a return after a semicolon before the gate line'; Needle = 'exit or return'; Text = @'
+- name: Run
+  run: |
+    $r = Invoke-Pester -Tag Core -PassThru; return
+    Assert-PesterResult -Result $r -Stage 'Core'
 '@
         }
         @{ Name = 'no gate line'; Needle = 'exactly one Assert-PesterResult'; Text = @'
@@ -382,6 +456,23 @@ Describe "Assert-PesterResult" -Tag "Core", "Workflow" {
     ) {
         Assert-GateLoaded
         { Assert-PesterResult -Result $Value -Stage 'Bicep-Tasks' } | Should -Throw -ExpectedMessage '*Bicep-Tasks*'
+    }
+
+    # A string or a list that carries a Result note property (and zero counts) looks like a clean result.
+    # Each one needs its own check, so dropping only one of the two checks turns a test red.
+    It "throws for a string that has a Result note property and zero counts" {
+        Assert-GateLoaded
+        $value = 'Passed' | Add-Member -NotePropertyMembers @{ Result = 'Passed'; FailedCount = 0; FailedContainersCount = 0; FailedBlocksCount = 0 } -PassThru
+        { Assert-PesterResult -Result $value -Stage 'Core' } | Should -Throw -ExpectedMessage '*Core*'
+    }
+
+    It "throws for a list that has a Result note property and zero counts" {
+        Assert-GateLoaded
+        $value = [System.Collections.Generic.List[object]]::new()
+        $value.Add('x')
+        # -InputObject: piping a list would add the property to its items, not to the list.
+        Add-Member -InputObject $value -NotePropertyMembers @{ Result = 'Passed'; FailedCount = 0; FailedContainersCount = 0; FailedBlocksCount = 0 }
+        { Assert-PesterResult -Result $value -Stage 'Core' } | Should -Throw -ExpectedMessage '*Core*'
     }
 
     It "still judges an object with a Result property the same way (clean passes, Failed fails)" {
