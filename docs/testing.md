@@ -113,12 +113,18 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/TaskDirectoryContainment.Tests.ps1`** - runtime `-TaskDirectory` containment check
   - Dot-sources `bolt.ps1` and calls `Get-AllTasks` directly to verify that a sibling folder sharing the project name as a prefix (such as `proj-x` or `proj2` next to `proj`), or differing only by an invisible character (`U+200D`, `U+00AD`, `U+FEFF`), is rejected with `TaskDirectory must resolve to a path within the project directory`
-  - Checks real subfolders, trailing separators, the project root itself, other-case roots, and a filesystem root (`C:\` or `/`) as project root, plus parameter rejection of `..` and rooted paths
+  - Checks real subfolders, trailing separators, the project root itself, other-case roots, roots containing `.`, spaces, or `..` segments, a filesystem root (`C:\` or `/`) as project root, non-Windows trailing dot/space siblings, and parameter rejection of `..` and rooted paths
   - Tag: `Core`
 
 - **`tests/TabCompleterContainment.Tests.ps1`** - tab-completion `-TaskDirectory` containment check
   - Runs the real tab completer through `CommandCompletion::CompleteInput` in a scratch project: a typed `-TaskDirectory` that is empty, whitespace, or non-string, contains `..` or `:`, is rooted or starts with a slash, fails the parameter pattern, or resolves outside the project (including sibling-prefix and invisible-character folders) returns no task-name completions and no warning
   - Checks that default `.build`, custom folders, nested folders, trailing separators, `./custom`, and `.` still complete
+  - Tag: `Core`
+
+- **`tests/PathCheckFollowups.Tests.ps1`** - task-script, shared-module, release-packager, and leading-separator path checks
+  - Calls `Invoke-Task` directly to check that task scripts and shared modules work under a filesystem root (`C:\` or `/`) and reject outside paths and names differing only by an invisible character (`U+200D`)
+  - Checks that `.scripts/release/Build-ReleasePackage.ps1` uses an ordinal comparison for the package folder guard
+  - Checks that the `-TaskDirectory` validator rejects a leading `/` or `\` on every OS
   - Tag: `Core`
 
 - **`tests/security/Security.Tests.ps1`** - Security validation tests

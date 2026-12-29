@@ -297,7 +297,7 @@ Describe "Path Traversal Protection" {
 # Parameter level
 [ValidatePattern('^[a-zA-Z0-9_\-\./\\]+$')]
 [ValidateScript({
-    if ($_ -match '\.\.' -or [System.IO.Path]::IsPathRooted($_)) {
+    if ($_ -match '\.\.' -or $_ -match '^[\\/]' -or [System.IO.Path]::IsPathRooted($_)) {
         throw "TaskDirectory must be a relative path"
     }
     return $true
