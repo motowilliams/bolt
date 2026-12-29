@@ -21,7 +21,7 @@ Significant design decisions are recorded as short ADRs in [`docs/adr/`](docs/ad
 > **Please talk to us before you open a pull request.**
 > The Bolt team is very small. Before you start work, leave a short comment on the issue (or open a new issue if none exists) and wait for a maintainer to reply.
 >
-> **Pull requests from new contributors that skip this first conversation will be closed without review.** This does not apply to maintainers or Dependabot. You are welcome to reopen it after you have talked to us. We ask for this for two reasons:
+> **Pull requests from new contributors that skip this first conversation will be closed without review.** This does not apply to maintainers or Dependabot. You are welcome to reopen a closed pull request after you have talked to us. We ask for this for two reasons:
 > - **Limited review time**: Our small team cannot review unexpected pull requests or work that repeats a change already in progress.
 > - **Automated accounts**: Talking first also helps us avoid automated pull requests we did not ask for.
 >
@@ -924,7 +924,7 @@ When updating documentation:
 
 ## Pull Request Process
 
-1. **Talk to a maintainer first**: Comment on an issue and wait for a maintainer to reply before opening a pull request (see [Getting Started](#getting-started)). Pull requests from new contributors that skip this first conversation will be closed without review. This does not apply to maintainers or Dependabot. You are welcome to reopen it after you have talked to us.
+1. **Talk to a maintainer first**: Comment on an issue and wait for a maintainer to reply before opening a pull request (see [Getting Started](#getting-started)). Pull requests from new contributors that skip this first conversation will be closed without review. This does not apply to maintainers or Dependabot. You are welcome to reopen a closed pull request after you have talked to us.
 2. **Create a descriptive PR title**: "Add deploy task for Azure" not "Update files"
 3. **Include context**: What problem does this solve? How did you test it?
 4. **Update documentation**: If you add/change features
