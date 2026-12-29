@@ -225,6 +225,32 @@ $taskCompleter = {
         $taskDir = $fakeBoundParameters['TaskDirectory']
     }
 
+    # Apply the -TaskDirectory validation and project-root containment rules before reading any
+    # task files (#226): reject non-strings, disallowed characters, '..' segments, rooted paths,
+    # and sibling directories that only share the project folder name as a prefix.
+    if ($taskDir -isnot [string] -or
+        [string]::IsNullOrWhiteSpace($taskDir) -or
+        $taskDir -notmatch '^[a-zA-Z0-9_\-\./\\]+$' -or
+        $taskDir -match '\.\.' -or
+        [System.IO.Path]::IsPathRooted($taskDir)) {
+        return
+    }
+
+    try {
+        $projectRoot = [System.IO.Path]::GetFullPath($scriptDir)
+        $resolvedTaskDir = [System.IO.Path]::GetFullPath((Join-Path -Path $scriptDir -ChildPath $taskDir))
+    } catch {
+        return
+    }
+
+    $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+    $rootTrimmed = $projectRoot.TrimEnd($separators)
+    $isInsideRoot = [string]::Equals($resolvedTaskDir.TrimEnd($separators), $rootTrimmed, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $resolvedTaskDir.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)
+    if (-not $isInsideRoot) {
+        return
+    }
+
     # Scan for project-specific tasks
     $projectTasks = @()
     

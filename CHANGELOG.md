@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Base limits are now 100, 1000, 1000, 1100, 1100 and 800 ms (previously 500, 3000, 5000, 3000, 3000 and 2500 ms) for task discovery, single task, build pipeline, dependency resolution, multiple tasks and `-Outline`
   - `ci.yml` passes all five `BOLT_PERF_*` variables from GitHub repository variables (the `vars` context) to the full test suite step
 
+### Fixed
+- **Tab completion rejects `-TaskDirectory` values outside the project**: the `Task` argument completer validates `-TaskDirectory` from `$fakeBoundParameters` with the parameter rules and project-root containment check before scanning any `Invoke-*.ps1` files, returning no completions for `..` traversal, rooted paths, or sibling folders that share the project folder prefix
+
 ## [0.18.2] - 2026-12-15
 
 ### Fixed

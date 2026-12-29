@@ -67,6 +67,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Covers wrong types, disallowed values, broken JSON, a missing schema file, and files left unchanged on refusal
   - Tag: `Core`, `Schema`
 
+- **`tests/TabCompletionContainment.Tests.ps1`** - tab completion `-TaskDirectory` containment check
+  - Calls `[System.Management.Automation.CommandCompletion]::CompleteInput` against a project copy next to sibling and external folders (`..\outside`, `..\proj-x`, rooted paths) and verifies no completions are returned while in-project task directories still complete
+  - Tag: `Core`
+
 - **`tests/Variables.Tests.ps1`** - Variable system tests
   - Basic operations, CLI commands, config injection into tasks, and cache invalidation
   - Tag: `Variables`
