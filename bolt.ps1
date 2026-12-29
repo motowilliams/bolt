@@ -103,7 +103,9 @@ param(
     [Parameter(ParameterSetName = 'ValidateTasks')]
     [ValidatePattern('^[a-zA-Z0-9_\-\./\\]+$')]
     [ValidateScript({
-        if ($_ -match '\.\.' -or [System.IO.Path]::IsPathRooted($_)) {
+        # A leading slash or backslash is rejected on every OS: on Linux and macOS "\x" is not rooted,
+        # but PowerShell still treats the backslash as a separator (same rule as the tab completer)
+        if ($_ -match '\.\.' -or $_ -match '^[\\/]' -or [System.IO.Path]::IsPathRooted($_)) {
             throw "TaskDirectory must be a relative path without '..' sequences or absolute paths"
         }
         return $true
@@ -2313,7 +2315,13 @@ function Invoke-Task {
             $fullScriptPath = [System.IO.Path]::GetFullPath($scriptPath)
             $projectRoot = [System.IO.Path]::GetFullPath($script:EffectiveScriptRoot)
 
-            if (-not $fullScriptPath.StartsWith($projectRoot + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -and $fullScriptPath -ne $projectRoot) {
+            # Same rule as Get-AllTasks: trim the root (a filesystem root such as "C:\" or "/" already
+            # ends with a separator) and compare ordinally, because -ne ignores zero-width characters
+            $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+            $rootTrimmed = $projectRoot.TrimEnd($separators)
+            $isInsideRoot = [string]::Equals($fullScriptPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+                $fullScriptPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+            if (-not $isInsideRoot) {
                 throw "Script path is outside project directory: $scriptPath"
             }
 
@@ -2345,7 +2353,7 @@ function Invoke-Task {
             $sharedModules = Get-ChildItem -Path $taskScriptRoot -Filter '*.psm1' -File -Force -ErrorAction SilentlyContinue | Sort-Object Name
             foreach ($module in $sharedModules) {
                 $fullModulePath = [System.IO.Path]::GetFullPath($module.FullName)
-                if (-not $fullModulePath.StartsWith($projectRoot + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                if (-not $fullModulePath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
                     Write-Warning "Skipping shared module outside project directory: $($module.FullName)"
                     continue
                 }

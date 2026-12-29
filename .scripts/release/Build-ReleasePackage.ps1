@@ -61,7 +61,7 @@ if (Test-Path -Path $packageDir) {
     $resolvedPackage = (Resolve-Path -Path $packageDir).Path
     $resolvedSource = (Resolve-Path -Path $SourceRoot).Path
     $sourceInside = $resolvedSource.TrimEnd('\', '/') -eq $resolvedPackage.TrimEnd('\', '/') -or
-        $resolvedSource.StartsWith($resolvedPackage.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar)
+        $resolvedSource.StartsWith($resolvedPackage.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
     if ((Split-Path -Path $resolvedPackage -Leaf) -ne 'Bolt' -or $sourceInside) {
         Write-Error "Refusing to remove '$resolvedPackage': it is not a separate folder named Bolt."
         exit 1
