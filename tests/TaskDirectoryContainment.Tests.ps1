@@ -20,7 +20,9 @@
       - The root itself is accepted today (TaskDirectory '.' or the root path): its own Invoke-*.ps1
         files are the tasks. That is kept.
       - The compare ignores case on every OS today (OrdinalIgnoreCase). That is kept: a root written
-        in another case is still accepted, and a sibling in another case is still rejected.
+        in another case is still accepted, and a prefix sibling in another case (PROJ-X next to
+        proj) is still rejected. Because the compare ignores case, a different folder named PROJ is
+        accepted for the root proj on a case-sensitive file system (Linux): it equals the root.
       - A filesystem root as project root (C:\ or /) must still accept its subfolders. A fix that
         appends a separator to a root that already ends in one would reject everything.
 
@@ -40,8 +42,9 @@ BeforeAll {
 
     function New-TaskFile {
         param([string]$Folder, [string]$Task)
-        New-Item -ItemType Directory -Path $Folder -Force | Out-Null
-        Set-Content -Path (Join-Path -Path $Folder -ChildPath "Invoke-$Task.ps1") -Value @"
+        # Literal paths: a folder name may hold [ ] (issue 233) and -Path would read them as a wildcard
+        [System.IO.Directory]::CreateDirectory($Folder) | Out-Null
+        Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath "Invoke-$Task.ps1") -Value @"
 # TASK: $Task
 # DESCRIPTION: test task
 # DEPENDS:
@@ -262,6 +265,62 @@ Describe "TaskDirectory containment" -Tag "Core" {
             try { & $script:BoltScriptPath -TaskDirectory $value -ListTasks *>&1 | Out-Null } catch { $thrown = $_.Exception.Message }
             $thrown | Should -Not -BeNullOrEmpty
             $thrown | Should -BeLike '*relative path without*'
+        }
+    }
+
+    Context "more root and sibling shapes (issue 233, item 3)" {
+        BeforeAll {
+            $script:Odd = Join-Path -Path $script:Base -ChildPath 'odd'
+            New-Item -ItemType Directory -Path $script:Odd -Force | Out-Null
+            # A root that contains a dot, a space and square brackets
+            $script:BracketRoot = Join-Path -Path $script:Odd -ChildPath 'my.proj [1]'
+            New-TaskFile -Folder (Join-Path -Path $script:BracketRoot -ChildPath 'custom') -Task 'bracket-inside-task'
+            New-TaskFile -Folder (Join-Path -Path $script:Odd -ChildPath 'my.proj [1]-x') -Task 'bracket-sibling-task'
+            # Siblings whose names end in a dot or a space (only a real folder on Linux and macOS)
+            if (-not $IsWindows) {
+                $script:DotRoot = Join-Path -Path $script:Odd -ChildPath 'proj'
+                New-TaskFile -Folder (Join-Path -Path $script:DotRoot -ChildPath 'custom') -Task 'dotroot-inside-task'
+                New-TaskFile -Folder (Join-Path -Path $script:Odd -ChildPath 'proj.') -Task 'dot-sibling-task'
+                New-TaskFile -Folder (Join-Path -Path $script:Odd -ChildPath 'proj ') -Task 'space-sibling-task'
+                New-TaskFile -Folder (Join-Path -Path $script:Odd -ChildPath 'PROJ') -Task 'upper-sibling-task'
+            }
+        }
+
+        It "accepts a task folder inside a root that contains a dot, a space and square brackets" {
+            $run = Invoke-Discovery -TaskDirectory 'custom' -ScriptRoot $script:BracketRoot
+            # Only the containment verdict is held here. Listing the tasks of a root with [ ] is a separate
+            # finding (Get-AllTasks reads the brackets as a wildcard), reported outside this file.
+            $run.Threw | Should -BeFalse -Because $run.Message
+        }
+
+        It "rejects a prefix sibling of a root that contains a dot, a space and square brackets" {
+            $run = Invoke-Discovery -TaskDirectory (Join-Path -Path $script:Odd -ChildPath 'my.proj [1]-x') -ScriptRoot $script:BracketRoot
+            $run.Threw | Should -BeTrue
+        }
+
+        It "accepts a task folder when the project root is written with a .. segment" {
+            $root = Join-Path -Path $script:Odd -ChildPath 'elsewhere\..\my.proj [1]'
+            $run = Invoke-Discovery -TaskDirectory 'custom' -ScriptRoot $root
+            $run.Threw | Should -BeFalse -Because $run.Message
+        }
+
+        It "rejects a sibling of a root that is written with a .. segment" {
+            $root = Join-Path -Path $script:Odd -ChildPath 'my.proj [1]\custom\..'
+            $run = Invoke-Discovery -TaskDirectory (Join-Path -Path $script:Odd -ChildPath 'my.proj [1]-x') -ScriptRoot $root
+            $run.Threw | Should -BeTrue
+        }
+
+        It "rejects a sibling whose name is proj plus a trailing <What>" -Skip:$IsWindows -ForEach @(
+            @{ What = 'dot'; Name = 'proj.' }
+            @{ What = 'space'; Name = 'proj ' }
+        ) {
+            $run = Invoke-Discovery -TaskDirectory (Join-Path -Path $script:Odd -ChildPath $Name) -ScriptRoot $script:DotRoot
+            $run.Threw | Should -BeTrue -Because "'$Name' is a different folder next to 'proj'"
+        }
+
+        It "accepts a different folder PROJ for the root proj on a case-sensitive file system (the compare ignores case; kept)" -Skip:($IsWindows -or $IsMacOS) {
+            $run = Invoke-Discovery -TaskDirectory (Join-Path -Path $script:Odd -ChildPath 'PROJ') -ScriptRoot $script:DotRoot
+            $run.Threw | Should -BeFalse -Because 'today PROJ and proj compare equal, so PROJ counts as the root itself'
         }
     }
 }
