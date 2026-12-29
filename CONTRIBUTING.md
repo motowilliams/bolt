@@ -18,7 +18,14 @@ Significant design decisions are recorded as short ADRs in [`docs/adr/`](docs/ad
 
 ## Getting Started
 
-1. **Comment on the issue first**: Before you start work on an open issue, leave a short comment saying you are taking it. Maintainers can then tell you if someone is already working on it.
+> **Please talk to us before you open a pull request.**
+> The Bolt team is very small. Before you start work, leave a short comment on the issue (or open a new issue if none exists) and wait for a maintainer to reply.
+>
+> **We cannot accept pull requests without this first conversation.** We ask for this for two reasons:
+> - **Limited review time**: Our small team cannot review unexpected pull requests or work that repeats a change already in progress.
+> - **Security**: Talking first helps us confirm that a real person is behind the change and protects the project from automated bot accounts.
+
+1. **Comment on the issue first**: Leave a short comment on the open issue (or open a new issue) and wait for a maintainer to confirm before you start work.
 2. **Fork and clone** the repository
 3. **Install prerequisites**:
    - PowerShell 7.0+
@@ -915,11 +922,12 @@ When updating documentation:
 
 ## Pull Request Process
 
-1. **Create a descriptive PR title**: "Add deploy task for Azure" not "Update files"
-2. **Include context**: What problem does this solve? How did you test it?
-3. **Update documentation**: If you add/change features
-4. **Keep it focused**: One feature or fix per PR
-5. **Follow conventions**: Match existing code style and patterns
+1. **Talk to a maintainer first**: Do not open a pull request without first commenting on an issue and getting a reply (see [Getting Started](#getting-started)). Pull requests opened without this first conversation will be closed.
+2. **Create a descriptive PR title**: "Add deploy task for Azure" not "Update files"
+3. **Include context**: What problem does this solve? How did you test it?
+4. **Update documentation**: If you add/change features
+5. **Keep it focused**: One feature or fix per PR
+6. **Follow conventions**: Match existing code style and patterns
 
 ## Questions?
 
