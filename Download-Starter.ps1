@@ -367,24 +367,40 @@ try {
             $userInput = $userInput.Trim()
 
             # Build the full path relative to current directory
-            $extractPath = Join-Path -Path $PWD -ChildPath $userInput
+            $candidatePath = Join-Path -Path $PWD -ChildPath $userInput
 
-            # Validate the path doesn't escape the current directory
-            $resolvedExtractPath = [System.IO.Path]::GetFullPath($extractPath)
+            # Validate the path is the current directory or inside it. Compare against the
+            # trimmed current directory plus a separator so a sibling folder that shares the
+            # current folder name as a prefix (such as "work-x" next to "work") is rejected.
+            $resolvedExtractPath = [System.IO.Path]::GetFullPath($candidatePath)
             $resolvedPWD = [System.IO.Path]::GetFullPath($PWD)
+            $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+            $pwdTrimmed = $resolvedPWD.TrimEnd($separators)
+            $isLinuxPlatform = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform(
+                [System.Runtime.InteropServices.OSPlatform]::Linux
+            )
+            $pathComparison = if ($isLinuxPlatform) {
+                [System.StringComparison]::Ordinal
+            } else {
+                [System.StringComparison]::OrdinalIgnoreCase
+            }
+            $isInsidePWD = [string]::Equals($resolvedExtractPath.TrimEnd($separators), $pwdTrimmed, $pathComparison) -or
+                $resolvedExtractPath.StartsWith($pwdTrimmed + [System.IO.Path]::DirectorySeparatorChar, $pathComparison)
 
-            if (-not $resolvedExtractPath.StartsWith($resolvedPWD, [StringComparison]::OrdinalIgnoreCase)) {
+            if (-not $isInsidePWD) {
                 throw "Target directory must be within the current directory"
             }
 
+            $extractPath = $candidatePath
             Write-Host "Target directory: $extractPath" -ForegroundColor Green
             break
         } catch {
+            $extractPath = $null
             if ($attempts -lt $maxAttempts) {
                 Write-Host "Invalid directory path: $_" -ForegroundColor Yellow
-                $extractPath = $null
             } else {
                 Write-Error "Invalid directory path after $maxAttempts attempts: $_"
+                return
             }
         }
     }

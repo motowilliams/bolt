@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Base limits are now 100, 1000, 1000, 1100, 1100 and 800 ms (previously 500, 3000, 5000, 3000, 3000 and 2500 ms) for task discovery, single task, build pipeline, dependency resolution, multiple tasks and `-Outline`
   - `ci.yml` passes all five `BOLT_PERF_*` variables from GitHub repository variables (the `vars` context) to the full test suite step
 
+### Fixed
+- **`Download-Starter.ps1` target folder check rejects sibling-prefix folders**: the target folder must equal the trimmed current folder or start with it plus a path separator, rejecting sibling folders that share the current folder name as a prefix (such as `..\work-x` from `work`)
+  - Uses case-sensitive (`Ordinal`) matching on Linux and case-insensitive (`OrdinalIgnoreCase`) matching on Windows and macOS
+  - Stops before extraction when invalid target folder attempts are exhausted under the default `$ErrorActionPreference`
+
 ## [0.18.2] - 2026-12-15
 
 ### Fixed

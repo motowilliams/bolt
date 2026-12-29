@@ -111,6 +111,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Checks `.github/workflows/ci.yml` so every `Invoke-Pester` step uses a literal `run: |` block, dot-sources `tests/PesterGate.ps1`, and has an exact, unconditional `Assert-PesterResult` line with no step- or job-level `continue-on-error` or `if:`, no `exit` or `return` before the gate, and no `try`, `catch`, or `trap`
   - Tag: `Core`, `Workflow`
 
+- **`tests/DownloadStarterContainment.Tests.ps1`** - `Download-Starter.ps1` target directory containment check
+  - Runs `Download-Starter.ps1` with mocked GitHub API, archive downloads and `Read-Host` prompts from a folder next to sibling folders that share its name as a prefix (`work-x`, `work2`, invisible-character suffixes)
+  - Verifies sibling folders, parent paths and exhausted retry attempts are rejected without extracting files, while `.build`, nested subfolders and `.` inside the current directory succeed
+  - Tag: `Core`
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
