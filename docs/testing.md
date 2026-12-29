@@ -20,6 +20,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/Namespaces.Tests.ps1`** - Namespace-aware dependency resolution and shared module auto-import tests
 
+- **`tests/HelperSubfolders.Tests.ps1`** - `.build/` helper subfolders starting with `.` or `_`
+  - Checks that `Invoke-*.ps1` scripts in `.tools/` and `_tools/` are omitted from `-ListTasks` and tab completion with no warning, remain callable via `$TaskScriptRoot` in both `.build/` and a custom `-TaskDirectory`, do not leak `*.psm1` modules to parent tasks, and preserve warnings for other invalid subfolder names such as `Tools`
+  - Tag: `Core`
+
 - **`tests/InstallScript.Tests.ps1`** - `install.sh` tests
   - Runs the script with a fake `pwsh` on PATH
   - Covers PowerShell missing, the download URL, running without a terminal, terminal handling (passes `/dev/tty` to `pwsh` in a pseudo-terminal via util-linux or BSD `script`, leaves stdin on the pipe with `setsid`, and keeps the pipe when `CI` is non-empty or `BOLT_INSTALL_DEFAULTS=1` while still using the terminal when `CI` is empty or `BOLT_INSTALL_DEFAULTS=0`), and exit codes

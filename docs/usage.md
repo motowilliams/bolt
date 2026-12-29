@@ -374,6 +374,35 @@ Rules:
 - Only `*.psm1` files are imported. Other scripts in the directory are not loaded.
 - Use `-Verbose` to see which modules are imported.
 
+### Helper Script Subfolders
+
+Put helper scripts that tasks call, such as `Invoke-SqlFile.ps1`, in a subfolder of `.build/` whose name starts with a dot (`.tools`) or an underscore (`_tools`):
+
+```text
+.build/
+  Invoke-Deploy.ps1        # task: deploy
+  .tools/
+    Invoke-SqlFile.ps1     # helper script, not a task
+```
+
+Call the helper from a task with `$TaskScriptRoot`, which Bolt sets to the folder containing that task file:
+
+```powershell
+# .build/Invoke-Deploy.ps1
+# TASK: deploy
+# DESCRIPTION: Runs database migrations
+
+& (Join-Path -Path $TaskScriptRoot -ChildPath '.tools' | Join-Path -ChildPath 'Invoke-SqlFile.ps1')
+exit 0
+```
+
+Rules:
+- Under `.build/`, any subfolder whose name starts with `.` or `_` is skipped silently by task discovery and tab completion, with no warning.
+- Both prefixes work the same way in Bolt. A dot-folder (`.tools`) is hidden on Linux and macOS unless listed with `-Force` or `ls -A`; an underscore folder (`_tools`) is visible in plain directory listings on every platform.
+- Other subfolder names that are not valid namespaces (for example `Tools`) are still skipped with a warning.
+- With a custom `-TaskDirectory`, Bolt scans only the top level of that folder, so `.tools` and `_tools` inside it are also ignored with no warning and can be called with `$TaskScriptRoot` in the same way.
+- Shared `*.psm1` modules inside `.tools/` or `_tools/` are not auto-imported for tasks in the parent folder. Import them yourself if you keep modules there, or keep shared modules next to the task files.
+
 ### Task Parameter Limitations
 
 Task scripts CAN use `param()` blocks, but with limitations:

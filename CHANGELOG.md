@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`.build/` subfolders starting with `.` or `_` are ignored for helper scripts**: task discovery and tab completion skip subfolders such as `.build/.tools/` and `.build/_tools/` without a warning
+  - `Invoke-*.ps1` scripts inside them are not listed as tasks, do not appear in tab completion, and can be called from tasks with `$TaskScriptRoot`
+  - Subfolders with other invalid namespace names (such as `Tools`) still print a warning
+  - Shared `*.psm1` modules inside `.tools/` or `_tools/` are still not auto-imported for tasks in the parent folder
+
 ### Changed
 - **Performance test limits scale from environment variables and warn by default**: `tests/Performance.Tests.ps1` reads its scale factor from `BOLT_PERF_SCALE`, or from `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for that OS (per-OS wins over the shared factor)
   - Scale values must be finite numbers greater than 0 and at most 1000; other values are ignored with a warning and fall back to the next variable (or 1.0)

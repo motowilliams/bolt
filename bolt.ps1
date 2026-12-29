@@ -261,6 +261,10 @@ $taskCompleter = {
             $namespacedDirs = Get-ChildItem -Path $buildPath -Directory -Force -ErrorAction SilentlyContinue
             foreach ($dir in $namespacedDirs) {
                 $namespace = $dir.Name
+                # Subfolders starting with '.' or '_' hold helper scripts and are never namespaces
+                if ($namespace.StartsWith('.') -or $namespace.StartsWith('_')) {
+                    continue
+                }
                 # Validate namespace format
                 if ($namespace -cmatch '^[a-z0-9][a-z0-9\-]*$') {
                     $buildFiles = Get-ChildItem -Path $dir.FullName -Filter "Invoke-*.ps1" -File -Force -ErrorAction SilentlyContinue
@@ -1615,6 +1619,11 @@ function Get-ProjectTasksFromMultipleDirectories {
     foreach ($dir in $namespacedDirs) {
         # Extract namespace from directory name (bicep, golang, etc.)
         $namespace = $dir.Name
+
+        # Subfolders starting with '.' or '_' hold helper scripts and are skipped silently
+        if ($namespace.StartsWith('.') -or $namespace.StartsWith('_')) {
+            continue
+        }
         
         # Validate namespace format (lowercase letters, numbers, hyphens only)
         # Use -cmatch for case-sensitive matching
