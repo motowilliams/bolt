@@ -21,11 +21,13 @@ Significant design decisions are recorded as short ADRs in [`docs/adr/`](docs/ad
 > **Please talk to us before you open a pull request.**
 > The Bolt team is very small. Before you start work, leave a short comment on the issue (or open a new issue if none exists) and wait for a maintainer to reply.
 >
-> **We cannot accept pull requests without this first conversation.** We ask for this for two reasons:
+> **Pull requests from new contributors that skip this first conversation will be closed without review.** This does not apply to maintainers or Dependabot. You are welcome to reopen it after you have talked to us. We ask for this for two reasons:
 > - **Limited review time**: Our small team cannot review unexpected pull requests or work that repeats a change already in progress.
-> - **Security**: Talking first helps us confirm that a real person is behind the change and protects the project from automated bot accounts.
+> - **Automated accounts**: Talking first also helps us avoid automated pull requests we did not ask for.
+>
+> For a security vulnerability, do not open a public issue; use the private Security Advisory link in the [Security](#security) section.
 
-1. **Comment on the issue first**: Leave a short comment on the open issue (or open a new issue) and wait for a maintainer to confirm before you start work.
+1. **Comment on the issue first**: Comment on an open issue (or open a new one) and wait for a maintainer to reply before you start work. For a security vulnerability, use the private Security Advisory link in [Security](#security) instead of opening an issue.
 2. **Fork and clone** the repository
 3. **Install prerequisites**:
    - PowerShell 7.0+
@@ -922,7 +924,7 @@ When updating documentation:
 
 ## Pull Request Process
 
-1. **Talk to a maintainer first**: Do not open a pull request without first commenting on an issue and getting a reply (see [Getting Started](#getting-started)). Pull requests opened without this first conversation will be closed.
+1. **Talk to a maintainer first**: Comment on an issue and wait for a maintainer to reply before opening a pull request (see [Getting Started](#getting-started)). Pull requests from new contributors that skip this first conversation will be closed without review. This does not apply to maintainers or Dependabot. You are welcome to reopen it after you have talked to us.
 2. **Create a descriptive PR title**: "Add deploy task for Azure" not "Update files"
 3. **Include context**: What problem does this solve? How did you test it?
 4. **Update documentation**: If you add/change features
