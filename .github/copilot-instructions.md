@@ -351,7 +351,11 @@ $buildPath = Join-Path -Path $ScriptRoot -ChildPath $TaskDirectory
 $resolvedPath = [System.IO.Path]::GetFullPath($buildPath)
 $projectRoot = [System.IO.Path]::GetFullPath($ScriptRoot)
 
-if (-not $resolvedPath.StartsWith($projectRoot, [StringComparison]::OrdinalIgnoreCase)) {
+$separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+$rootTrimmed = $projectRoot.TrimEnd($separators)
+$isInsideRoot = [string]::Equals($resolvedPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+if (-not $isInsideRoot) {
     throw "TaskDirectory must resolve to a path within the project directory"
 }
 ```

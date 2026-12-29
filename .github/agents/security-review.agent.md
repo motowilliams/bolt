@@ -239,7 +239,12 @@ For each documented security issue:
 
 # Layer 2: Runtime validation (defense-in-depth)
 $resolvedPath = [System.IO.Path]::GetFullPath($buildPath)
-if (-not $resolvedPath.StartsWith($projectRoot)) {
+$projectRoot = [System.IO.Path]::GetFullPath($ScriptRoot)
+$separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+$rootTrimmed = $projectRoot.TrimEnd($separators)
+$isInsideRoot = [string]::Equals($resolvedPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+if (-not $isInsideRoot) {
     throw "Path outside project"
 }
 ```
@@ -300,7 +305,12 @@ Describe "Path Traversal Protection" {
 
 # Runtime level
 $resolvedPath = [System.IO.Path]::GetFullPath($buildPath)
-if (-not $resolvedPath.StartsWith($projectRoot, [StringComparison]::OrdinalIgnoreCase)) {
+$projectRoot = [System.IO.Path]::GetFullPath($ScriptRoot)
+$separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+$rootTrimmed = $projectRoot.TrimEnd($separators)
+$isInsideRoot = [string]::Equals($resolvedPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+if (-not $isInsideRoot) {
     throw "Path outside project"
 }
 ```

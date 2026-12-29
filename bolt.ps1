@@ -1689,8 +1689,14 @@ function Get-AllTasks {
         $resolvedPath = [System.IO.Path]::GetFullPath($buildPath)
         $projectRoot = [System.IO.Path]::GetFullPath($ScriptRoot)
 
-        # Ensure the resolved path is within project directory
-        if (-not $resolvedPath.StartsWith($projectRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        # Ensure the resolved path is the project root or inside it. Compare against the root plus a
+        # separator, so a sibling such as "proj-x" next to "proj" is rejected. Trim the root first,
+        # because a filesystem root ("C:\" or "/") already ends with a separator.
+        $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+        $rootTrimmed = $projectRoot.TrimEnd($separators)
+        $isInsideRoot = [string]::Equals($resolvedPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+            $resolvedPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+        if (-not $isInsideRoot) {
             Write-Warning "TaskDirectory resolves outside project directory: $TaskDirectory"
             Write-Warning "Project root: $projectRoot"
             Write-Warning "Resolved path: $resolvedPath"

@@ -669,7 +669,7 @@ Describe "P1: Runtime Path Validation" -Tag 'Security' {
             # Should contain runtime path validation logic
             $boltContent | Should -Match 'SECURITY: Runtime path validation'
             $boltContent | Should -Match '\[System\.IO\.Path\]::GetFullPath'
-            $boltContent | Should -Match 'resolvedPath\.StartsWith\(\$projectRoot'
+            $boltContent | Should -Match '(?s)\$rootTrimmed = \$projectRoot\.TrimEnd.*resolvedPath\.StartsWith\(\$rootTrimmed \+ \[System\.IO\.Path\]::DirectorySeparatorChar'
         }
 
         It "Should reject paths that resolve outside project directory" {
@@ -798,7 +798,7 @@ if (-not $resolvedPath.StartsWith($projectRoot, [StringComparison]::OrdinalIgnor
             # Should compare resolved path against project root
             $boltContent = Get-Content $BoltScript -Raw
             $boltContent | Should -Match 'projectRoot.*PSScriptRoot'
-            $boltContent | Should -Match 'resolvedPath\.StartsWith\(\$projectRoot'
+            $boltContent | Should -Match '(?s)\$rootTrimmed = \$projectRoot\.TrimEnd.*resolvedPath\.StartsWith\(\$rootTrimmed \+ \[System\.IO\.Path\]::DirectorySeparatorChar'
         }
 
         It "Should provide detailed warning messages" {
