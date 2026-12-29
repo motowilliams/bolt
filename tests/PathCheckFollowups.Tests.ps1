@@ -43,9 +43,12 @@ BeforeAll {
         New-Item -ItemType Directory -Path $Folder -Force | Out-Null
         $marker = Join-Path -Path $Folder -ChildPath 'marker.txt'
         if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force }
-        $value = if ($WithModule) { '(Get-ProbeModuleText)' } else { "'ran'" }
+        # A unique module and function name per task: an imported module stays loaded in the session,
+        # so a shared name would let an earlier test's import hide a skipped import in a later one.
+        $id = Get-Random
+        $value = if ($WithModule) { "(Get-ProbeModuleText$id)" } else { "'ran'" }
         if ($WithModule) {
-            Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath 'Probe.psm1') -Value "function Get-ProbeModuleText { 'from-module' }`nExport-ModuleMember -Function Get-ProbeModuleText"
+            Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath "Probe$id.psm1") -Value "function Get-ProbeModuleText$id { 'from-module' }`nExport-ModuleMember -Function Get-ProbeModuleText$id"
         }
         $scriptPath = Join-Path -Path $Folder -ChildPath $FileName
         Set-Content -LiteralPath $scriptPath -Value "# TASK: probe`nSet-Content -LiteralPath '$marker' -Value $value`nexit 0"
@@ -65,6 +68,7 @@ BeforeAll {
             Result  = if ($bool.Count -gt 0) { $bool[-1] } else { $null }
             Marker  = if ($Marker -and (Test-Path -LiteralPath $Marker)) { (Get-Content -LiteralPath $Marker -Raw).Trim() } else { $null }
             Warning = @($out | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | ForEach-Object { $_.Message })
+            Errors  = @($out | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { $_.ToString() })
         }
     }
 }
@@ -156,16 +160,18 @@ Describe 'Invoke-Task script and module path check (issue 233, item 1)' -Tag 'Co
             $r.Marker | Should -BeNullOrEmpty
         }
 
-        It 'rejects a script FILE whose path is the root name plus U+200D (the -ne compare treats it as the root)' {
+        It 'rejects a script FILE run<U+200D>.ps1 when the root is run.ps1 (the old -ne compare treats the two as equal)' {
+            # The root string is the path run.ps1 and the script is run + U+200D + .ps1: a real .ps1 file
+            # that only looks like the root. The old equal-to-root test used -ne, which ignores U+200D.
             $zwBase = Join-Path -Path $script:Base -ChildPath 'zwfile'
             New-Item -ItemType Directory -Path $zwBase -Force | Out-Null
-            $root = Join-Path -Path $zwBase -ChildPath 'proj'
-            New-Item -ItemType Directory -Path $root -Force | Out-Null
-            $fileAsRoot = $root + $script:Zw
+            $root = Join-Path -Path $zwBase -ChildPath 'run.ps1'
+            $file = Join-Path -Path $zwBase -ChildPath ('run' + $script:Zw + '.ps1')
             $zwMarker = Join-Path -Path $zwBase -ChildPath 'zwmarker.txt'
-            Set-Content -LiteralPath $fileAsRoot -Value "Set-Content -LiteralPath '$zwMarker' -Value ran`nexit 0"
-            $r = Invoke-ProbeTask -Root $root -ScriptPath $fileAsRoot -Marker $zwMarker
+            Set-Content -LiteralPath $file -Value "Set-Content -LiteralPath '$zwMarker' -Value ran`nexit 0"
+            $r = Invoke-ProbeTask -Root $root -ScriptPath $file -Marker $zwMarker
             $r.Result | Should -BeFalse -Because 'a path that only looks like the root must not pass the equal-to-root branch'
+            ($r.Errors -join ' ') | Should -Match 'Script path is outside project directory'
             $r.Marker | Should -BeNullOrEmpty
         }
 
@@ -177,11 +183,15 @@ Describe 'Invoke-Task script and module path check (issue 233, item 1)' -Tag 'Co
             $r.Marker | Should -BeNullOrEmpty
         }
 
-        It 'skips a shared module that sits outside the project root (root at a real project, module via a sibling)' {
-            $t = New-RunnableTask -Folder (Join-Path -Path $script:Base -ChildPath 'projm\.build') -WithModule
-            $root = Join-Path -Path $script:Base -ChildPath 'proj'
-            $r = Invoke-ProbeTask -Root $root -ScriptPath $t.Script -Marker $t.Marker
-            $r.Result | Should -BeFalse
+        It 'skips a shared module outside the root when only the module check can reject it' {
+            # The script passes the script check because its path IS the root string (the equal-to-root
+            # branch). Its folder, which holds the module, is then the parent of the root: outside it.
+            # So the script check lets it through and only the module check can stop the module.
+            $t = New-RunnableTask -Folder (Join-Path -Path $script:Base -ChildPath 'modeq') -WithModule
+            $r = Invoke-ProbeTask -Root $t.Script -ScriptPath $t.Script -Marker $t.Marker
+            ($r.Errors -join ' ') | Should -Not -Match 'Script path is outside project directory' -Because 'the script check must pass here'
+            ($r.Warning -join ' ') | Should -Match 'Skipping shared module outside project directory'
+            $r.Marker | Should -Not -Be 'from-module' -Because 'the module sits outside the root and must not be imported'
         }
     }
 }
