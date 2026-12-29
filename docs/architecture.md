@@ -127,7 +127,7 @@ flowchart TD
    ```powershell
    .\bolt.ps1 -TaskDirectory "custom-tasks" <TAB>
    ```
-   The completer respects this and scans the specified directory instead of `.build/`.
+   The completer respects this and scans the specified directory instead of `.build/`. If the typed value is not a plain relative path inside the project (contains `..`, is rooted or starts with a slash, contains `:`, fails the parameter pattern, or resolves outside the project), the completer returns no task-name completions and writes no warning (PowerShell then falls back to file-name completion).
 
 #### Example Flow
 
