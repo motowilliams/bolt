@@ -225,6 +225,17 @@ $taskCompleter = {
         $taskDir = $fakeBoundParameters['TaskDirectory']
     }
 
+    # SECURITY: the -TaskDirectory validator only runs when the command runs, not on Tab, so apply
+    # the same rules here. A value that fails them gives no completions, silently. A leading
+    # separator is rejected on every OS, because on Linux and macOS "\x" is not rooted but
+    # PowerShell still treats the backslash as a separator.
+    if ($taskDir -isnot [string] -or [string]::IsNullOrWhiteSpace($taskDir) -or
+        $taskDir -notmatch '^[a-zA-Z0-9_\-\./\\]+$' -or $taskDir -match '\.\.' -or
+        $taskDir -match '^[\\/]' -or $taskDir.Contains(':') -or
+        [System.IO.Path]::IsPathRooted($taskDir)) {
+        return
+    }
+
     # Scan for project-specific tasks
     $projectTasks = @()
     
@@ -293,6 +304,23 @@ $taskCompleter = {
     else {
         # Custom directory specified - scan only that directory
         $buildPath = Join-Path -Path $scriptDir -ChildPath $taskDir
+
+        # SECURITY: the folder must be the project root or inside it, the same rule as Get-AllTasks
+        try {
+            $resolvedPath = [System.IO.Path]::GetFullPath($buildPath)
+            $projectRoot = [System.IO.Path]::GetFullPath($scriptDir)
+        }
+        catch {
+            return
+        }
+        $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+        $rootTrimmed = $projectRoot.TrimEnd($separators)
+        $isInsideRoot = [string]::Equals($resolvedPath.TrimEnd($separators), $rootTrimmed, [StringComparison]::OrdinalIgnoreCase) -or
+            $resolvedPath.StartsWith($rootTrimmed + [System.IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+        if (-not $isInsideRoot) {
+            return
+        }
+
         if (Test-Path -Path $buildPath) {
             $buildFiles = Get-ChildItem -Path $buildPath -Filter "Invoke-*.ps1" -File -Force
             foreach ($file in $buildFiles) {

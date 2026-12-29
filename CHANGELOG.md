@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Runtime `-TaskDirectory` containment check rejects sibling-prefix paths**: `Get-AllTasks` checks that the resolved task directory equals the trimmed project root (ordinal, ignoring case) or starts with it plus a path separator, rejecting a sibling folder that shares the project name as a prefix (such as `proj-x` next to `proj`) or differs only by an invisible character
   - The project root itself, other-case roots, and subfolders under a filesystem root (`C:\` or `/`) continue to work
   - Parameter validation already rejects `..` and rooted paths on the command line; this closes the same gap in the runtime defense-in-depth check
+- **Tab completion rejects `-TaskDirectory` values outside the project**: a typed `-TaskDirectory` that is not a plain relative path inside the project (contains `..`, is rooted or starts with a slash, contains `:`, fails the parameter pattern, or resolves outside the project) returns no task-name completions and writes no warning
+  - The default `.build`, custom folders, and nested folders inside the project continue to complete as before
+  - When the completer returns no completions, PowerShell falls back to its own file-name completion
 
 ## [0.18.2] - 2026-12-15
 

@@ -116,6 +116,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Checks real subfolders, trailing separators, the project root itself, other-case roots, and a filesystem root (`C:\` or `/`) as project root, plus parameter rejection of `..` and rooted paths
   - Tag: `Core`
 
+- **`tests/TabCompleterContainment.Tests.ps1`** - tab-completion `-TaskDirectory` containment check
+  - Runs the real tab completer through `CommandCompletion::CompleteInput` in a scratch project: a typed `-TaskDirectory` that is empty, whitespace, or non-string, contains `..` or `:`, is rooted or starts with a slash, fails the parameter pattern, or resolves outside the project (including sibling-prefix and invisible-character folders) returns no task-name completions and no warning
+  - Checks that default `.build`, custom folders, nested folders, trailing separators, `./custom`, and `.` still complete
+  - Tag: `Core`
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
