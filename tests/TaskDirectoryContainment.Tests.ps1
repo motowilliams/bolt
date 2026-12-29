@@ -5,9 +5,12 @@
 .SYNOPSIS
     Tests that -TaskDirectory must stay inside the project directory (issue #218)
 .DESCRIPTION
-    Get-AllTasks checks that a custom task directory resolves inside the project root. The check
-    compares path text with StartsWith and no trailing separator, so a sibling folder that shares the
-    project folder name as a prefix (project "proj", sibling "proj-x" or "proj2") passes it.
+    Get-AllTasks checks that a custom task directory resolves inside the project root. The rule is:
+    the resolved path is the project root itself, or it starts with the root plus a separator. A
+    sibling folder whose name only starts with the project folder name (project "proj", sibling
+    "proj-x" or "proj2") is outside. The equal-to-root compare is ordinal and ignores case: a
+    sibling whose name is "proj" plus an invisible character (U+200D, U+00AD, U+FEFF) is outside
+    too, even though PowerShell's -eq treats the two names as equal.
 
     Rules these tests hold:
       - A folder next to the project root that only shares its name as a prefix is rejected with
@@ -57,6 +60,14 @@ exit 0
     New-TaskFile -Folder $script:SiblingDigit -Task 'sibling-digit-task'
     New-TaskFile -Folder (Join-Path -Path $script:SiblingDigit -ChildPath 'x') -Task 'sibling-digit-x-task'
     New-TaskFile -Folder (Join-Path -Path $script:SiblingDash -ChildPath 'x') -Task 'sibling-dash-x-task'
+    # Real sibling folders named "proj" plus one invisible character. The characters are built from
+    # code points so that this file stays ASCII.
+    $script:Invisible = @{
+        Zwj = Join-Path -Path $script:Base -ChildPath ('proj' + [char]0x200D)
+        Shy = Join-Path -Path $script:Base -ChildPath ('proj' + [char]0x00AD)
+        Bom = Join-Path -Path $script:Base -ChildPath ('proj' + [char]0xFEFF)
+    }
+    foreach ($folder in $script:Invisible.Values) { New-TaskFile -Folder $folder -Task 'invisible-sibling-task' }
 
     # Run Get-AllTasks and return either the task names or the thrown message. Warnings are dropped.
     function Invoke-Discovery {
@@ -97,8 +108,16 @@ Describe "TaskDirectory containment" -Tag "Core" {
             @{ Name = 'the relative path ../proj2 with forward slashes'; Kind = 'Digit'; Via = 'dotdot-fwd' }
             @{ Name = 'the parent folder of the project'; Kind = 'Dash'; Via = 'parent' }
             @{ Name = 'a path on a different root (another drive, or /etc)'; Kind = 'Dash'; Via = 'other-root' }
+            @{ Name = 'a real sibling named proj plus U+200D (zero width joiner)'; Kind = 'Zwj'; Via = 'abs' }
+            @{ Name = 'a real sibling named proj plus U+00AD (soft hyphen)'; Kind = 'Shy'; Via = 'abs' }
+            @{ Name = 'a real sibling named proj plus U+FEFF (zero width no-break space)'; Kind = 'Bom'; Via = 'abs' }
+            @{ Name = 'a real sibling named proj plus U+200D, with a trailing separator'; Kind = 'Zwj'; Via = 'abs-trailing' }
         ) {
-            $sibling = if ($Kind -eq 'Dash') { $script:SiblingDash } else { $script:SiblingDigit }
+            $sibling = switch ($Kind) {
+                'Dash' { $script:SiblingDash }
+                'Digit' { $script:SiblingDigit }
+                default { $script:Invisible[$Kind] }
+            }
             $taskDirectory = switch ($Via) {
                 'inside' { Join-Path -Path $sibling -ChildPath 'x' }
                 'inside-fwd' { (Join-Path -Path $sibling -ChildPath 'x') -replace '\\', '/' }
@@ -118,10 +137,11 @@ Describe "TaskDirectory containment" -Tag "Core" {
                 'case' { $sibling.ToUpperInvariant().Replace((Split-Path -Path $script:Base -Leaf).ToUpperInvariant(), (Split-Path -Path $script:Base -Leaf)) }
             }
             $run = Invoke-Discovery -TaskDirectory $taskDirectory
-            $run.Threw | Should -BeTrue -Because "'$taskDirectory' is outside '$($script:Root)'; it only shares the name as a prefix"
+            $run.Threw | Should -BeTrue -Because "'$taskDirectory' is outside the project root '$($script:Root)' and must be rejected"
             $run.Message | Should -BeLike '*TaskDirectory must resolve to a path within the project directory*'
             $run.Names | Should -Not -Contain 'sibling-dash-task'
             $run.Names | Should -Not -Contain 'sibling-digit-task'
+            $run.Names | Should -Not -Contain 'invisible-sibling-task'
         }
 
         It "rejects the sibling when the project root has a trailing separator" {
@@ -144,7 +164,7 @@ Describe "TaskDirectory containment" -Tag "Core" {
             @{ Name = 'a relative subfolder with a trailing separator'; Form = 'relative-trailing' }
             @{ Name = 'an absolute subfolder'; Form = 'absolute' }
             @{ Name = 'an absolute subfolder with a trailing separator'; Form = 'absolute-trailing' }
-            @{ Name = 'an absolute subfolder when the root is written in another case'; Form = 'case' }
+            @{ Name = 'an absolute subfolder when the project root is written in another case'; Form = 'case' }
             @{ Name = 'a relative subfolder with forward slashes (custom/tasks)'; Form = 'relative-fwd' }
             @{ Name = 'an absolute subfolder with forward slashes'; Form = 'absolute-fwd' }
         ) {
@@ -157,9 +177,12 @@ Describe "TaskDirectory containment" -Tag "Core" {
                 'absolute-trailing' { $absolute + $script:Sep }
                 'relative-fwd' { 'custom/tasks' }
                 'absolute-fwd' { $absolute -replace '\\', '/' }
-                'case' { $absolute.ToUpperInvariant().Replace((Split-Path -Path $script:Base -Leaf).ToUpperInvariant(), (Split-Path -Path $script:Base -Leaf)) }
+                'case' { $absolute }
             }
-            $run = Invoke-Discovery -TaskDirectory $taskDirectory
+            # For 'case' the ROOT is written in another case and the task folder in the real case, so a
+            # case-sensitive compare of the two would reject it.
+            $scriptRoot = if ($Form -eq 'case') { $script:Root.ToUpperInvariant() } else { $script:Root }
+            $run = Invoke-Discovery -TaskDirectory $taskDirectory -ScriptRoot $scriptRoot
             $run.Threw | Should -BeFalse -Because $run.Message
             if ($Form -ne 'case') {
                 # On a case-sensitive file system the upper-cased folder does not exist, so only the
@@ -197,6 +220,25 @@ Describe "TaskDirectory containment" -Tag "Core" {
             $run = Invoke-Discovery -TaskDirectory $taskDirectory
             $run.Threw | Should -BeFalse -Because $run.Message
             $run.Names | Should -Contain 'root-task'
+        }
+    }
+
+    Context "the project root written in another case" {
+
+        It "accepts the root path itself when ScriptRoot is written in another case" {
+            $run = Invoke-Discovery -TaskDirectory $script:Root -ScriptRoot $script:Root.ToUpperInvariant()
+            $run.Threw | Should -BeFalse -Because $run.Message
+        }
+
+        It "accepts '.' when ScriptRoot is written in another case" {
+            $run = Invoke-Discovery -TaskDirectory '.' -ScriptRoot $script:Root.ToUpperInvariant()
+            $run.Threw | Should -BeFalse -Because $run.Message
+        }
+
+        It "still rejects the sibling when both ScriptRoot and the sibling are written in another case" {
+            $run = Invoke-Discovery -TaskDirectory $script:SiblingDash.ToUpperInvariant() -ScriptRoot $script:Root.ToUpperInvariant()
+            $run.Threw | Should -BeTrue
+            $run.Message | Should -BeLike '*within the project directory*'
         }
     }
 
