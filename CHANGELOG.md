@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Base limits are now 100, 1000, 1000, 1100, 1100 and 800 ms (previously 500, 3000, 5000, 3000, 3000 and 2500 ms) for task discovery, single task, build pipeline, dependency resolution, multiple tasks and `-Outline`
   - `ci.yml` passes all five `BOLT_PERF_*` variables from GitHub repository variables (the `vars` context) to the full test suite step
 
+### Fixed
+- **Runtime `-TaskDirectory` containment check rejects sibling-prefix paths**: `Get-AllTasks` checks that the resolved task directory equals the trimmed project root (ordinal, ignoring case) or starts with it plus a path separator, rejecting a sibling folder that shares the project name as a prefix (such as `proj-x` next to `proj`) or differs only by an invisible character
+  - The project root itself, other-case roots, and subfolders under a filesystem root (`C:\` or `/`) continue to work
+  - Parameter validation already rejects `..` and rooted paths on the command line; this closes the same gap in the runtime defense-in-depth check
+
 ## [0.18.2] - 2026-12-15
 
 ### Fixed

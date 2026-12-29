@@ -111,6 +111,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Checks `.github/workflows/ci.yml` so every `Invoke-Pester` step uses a literal `run: |` block, dot-sources `tests/PesterGate.ps1`, and has an exact, unconditional `Assert-PesterResult` line with no step- or job-level `continue-on-error` or `if:`, no `exit` or `return` before the gate, and no `try`, `catch`, or `trap`
   - Tag: `Core`, `Workflow`
 
+- **`tests/TaskDirectoryContainment.Tests.ps1`** - runtime `-TaskDirectory` containment check
+  - Dot-sources `bolt.ps1` and calls `Get-AllTasks` directly to verify that a sibling folder sharing the project name as a prefix (such as `proj-x` or `proj2` next to `proj`), or differing only by an invisible character (`U+200D`, `U+00AD`, `U+FEFF`), is rejected with `TaskDirectory must resolve to a path within the project directory`
+  - Checks real subfolders, trailing separators, the project root itself, other-case roots, and a filesystem root (`C:\` or `/`) as project root, plus parameter rejection of `..` and rooted paths
+  - Tag: `Core`
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
