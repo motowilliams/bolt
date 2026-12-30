@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tab completion rejects `-TaskDirectory` values outside the project**: a typed `-TaskDirectory` that is not a plain relative path inside the project (contains `..`, is rooted or starts with a slash, contains `:`, fails the parameter pattern, or resolves outside the project) returns no task-name completions and writes no warning
   - The default `.build`, custom folders, and nested folders inside the project continue to complete as before
   - When the completer returns no completions, PowerShell falls back to its own file-name completion
+- **Task execution, shared-module import, and release packaging use trimmed ordinal path checks**: the task-script and shared-module checks in `bolt.ps1` trim the project root and compare ordinally, so a project at a filesystem root (`C:\` or `/`) runs tasks and imports shared modules, and a name that differs only by an invisible character no longer matches the root
+  - The `-TaskDirectory` parameter validator rejects a leading `/` or `\` on every OS (on Linux and macOS a leading backslash used to pass)
+  - `.scripts/release/Build-ReleasePackage.ps1` uses an ordinal comparison when checking whether the source folder is inside the package directory
 
 ## [0.18.2] - 2026-12-15
 

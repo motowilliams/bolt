@@ -177,7 +177,8 @@ exit 0
             # Verify validation code exists for path boundary checks
             $boltContent = Get-Content $BoltScript -Raw
             $boltContent | Should -Match '\$fullScriptPath = \[System\.IO\.Path\]::GetFullPath\(\$scriptPath\)'
-            $boltContent | Should -Match 'if \(-not \$fullScriptPath\.StartsWith\(\$projectRoot'
+            $boltContent | Should -Match '(?s)\$rootTrimmed = \$projectRoot\.TrimEnd.*\$fullScriptPath\.StartsWith\(\$rootTrimmed \+ \[System\.IO\.Path\]::DirectorySeparatorChar'
+            $boltContent | Should -Not -Match '\$fullScriptPath -ne \$projectRoot'
             $boltContent | Should -Match 'throw "Script path is outside project directory'
         }
 
