@@ -186,6 +186,15 @@ if ($PSCmdlet.ParameterSetName -eq 'ShowVersion') {
     exit 0
 }
 
+# Bolt reads the project with -Path, where [ and ] are wildcard characters, so a project folder
+# whose path holds one would silently list no tasks or the wrong ones (#237). Stop up front.
+# Literal test only (never -like). The message names the rule, not the path: a path on Linux
+# can hold a newline or terminal escape codes.
+if ($PSScriptRoot.IndexOfAny([char[]]@('[', ']')) -ge 0) {
+    Write-Error "Bolt cannot run in a folder whose path contains a square bracket ('[' or ']'). Rename or move the project folder." -ErrorAction Continue
+    exit 1
+}
+
 # SECURITY: Execution policy awareness (P2 - Action Item #7)
 $executionPolicy = Get-ExecutionPolicy
 if ($executionPolicy -eq 'Unrestricted' -or $executionPolicy -eq 'Bypass') {
@@ -217,9 +226,15 @@ $taskCompleter = {
 
     # Extract the script path from the command abstract syntax tree (AST)
     $scriptPath = $commandAst.CommandElements[0].Value
+
+    # A path with [ or ] gives no completions, silently, the same rule as the script itself (#237).
+    # Checked before Resolve-Path too, because -Path reads the brackets as wildcards.
+    if ("$scriptPath".IndexOfAny([char[]]@('[', ']')) -ge 0) { return }
+
     $scriptDir = Split-Path -Parent (Resolve-Path -Path $scriptPath -ErrorAction SilentlyContinue)
 
     if (-not $scriptDir) { return }
+    if ($scriptDir.IndexOfAny([char[]]@('[', ']')) -ge 0) { return }
 
     # Check if -TaskDirectory was specified in the command
     $taskDir = ".build"  # Default
