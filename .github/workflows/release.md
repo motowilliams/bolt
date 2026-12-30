@@ -174,7 +174,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 ### 9. GitHub Release Creation
 
 ```yaml
-- uses: softprops/action-gh-release@<commit-sha> # v3.1.1
+- uses: softprops/action-gh-release@<commit-sha> # <version>
   with:
     body_path: release-notes.md
     files: |
@@ -350,7 +350,7 @@ The release workflow:
 The workflow uses these external actions (each pinned to a full commit SHA with a version comment in `.github/workflows/release.yml`, on Node 24 majors):
 - `actions/checkout` (`v7.0.1`) - Repository checkout
 - `actions/upload-artifact` (`v7.0.2`) - Artifact uploading
-- `softprops/action-gh-release` (`v3.1.1`) - Release creation
+- `softprops/action-gh-release` - Release creation
 
 **Update process**:
 1. Review weekly Dependabot pull requests (configured in `.github/dependabot.yml`) and check each pinned SHA against the upstream tag, or look up the commit SHA for a new release tag manually
