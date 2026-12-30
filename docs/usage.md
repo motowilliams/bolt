@@ -97,6 +97,8 @@ This is useful for:
 - **Testing task behavior** (using fixture directories)
 - **Multi-project workflows** (different task sets per project)
 
+> **Note**: Bolt cannot run in a project folder whose path contains square brackets (`[` or `]`), because PowerShell treats them as wildcards. `-ShowVersion` still works there; every other mode exits 1 with a short error (`Bolt cannot run in a folder whose path contains a square bracket ('[' or ']'). Rename or move the project folder.`), and tab completion returns nothing silently.
+
 ### Quick Method
 
 Use the built-in task generator to create a new task with proper structure:

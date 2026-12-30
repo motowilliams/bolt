@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Project paths containing `[` or `]` fail up front with a clear error**: `bolt.ps1` checks the project root path right after `-ShowVersion` and exits 1 with `Bolt cannot run in a folder whose path contains a square bracket ('[' or ']'). Rename or move the project folder.` instead of silently listing no tasks
+  - `-ShowVersion` still works in a folder with square brackets; every other mode stops with exit 1 and never prints the raw path
+  - Tab completion returns nothing silently when the project root path contains `[` or `]`
+
 ## [0.18.3] - 2026-12-30
 
 ### Changed

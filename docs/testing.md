@@ -127,6 +127,11 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Checks that the `-TaskDirectory` validator rejects a leading `/` or `\` on every OS
   - Tag: `Core`
 
+- **`tests/BracketProjectRoot.Tests.ps1`** - project root paths containing `[` or `]`
+  - Copies `bolt.ps1` into scratch folders under the temp directory and runs it in child `pwsh` processes: a project root (or parent folder) containing `[` or `]` exits non-zero across task execution, `-ListTasks`, and `-NewTask` (without creating a file), prints the rule without the raw path or a stack trace, still allows `-ShowVersion`, and returns no task names from tab completion
+  - Checks positive controls: normal paths, spaces/dots/hyphens, apostrophes, and fullwidth bracket look-alikes still work
+  - Tag: `Core`
+
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
   - Input validation, path sanitization, injection prevention
   - Validates TaskDirectory, task names, and script paths
