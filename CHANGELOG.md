@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-30
+
 ### Changed
 - **Performance test limits scale from environment variables and warn by default**: `tests/Performance.Tests.ps1` reads its scale factor from `BOLT_PERF_SCALE`, or from `BOLT_PERF_SCALE_WINDOWS`, `BOLT_PERF_SCALE_LINUX` or `BOLT_PERF_SCALE_MACOS` for that OS (per-OS wins over the shared factor)
   - Scale values must be finite numbers greater than 0 and at most 1000; other values are ignored with a warning and fall back to the next variable (or 1.0)
@@ -1066,7 +1068,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.18.3...HEAD
+[0.18.3]: https://github.com/motowilliams/bolt/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/motowilliams/bolt/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/motowilliams/bolt/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/motowilliams/bolt/compare/v0.17.0...v0.18.0
