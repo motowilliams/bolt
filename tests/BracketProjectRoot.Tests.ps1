@@ -184,11 +184,11 @@ Describe 'Project root with square brackets is rejected up front' -Tag 'Core' {
             # Dot-source the real bolt.ps1 once: it registers the real completer for bolt.ps1
             . $script:BoltSource
             function Get-CompletionTexts {
-                param([string]$Root)
+                param([string]$Root, [string]$Line = '.\bolt.ps1 ')
                 $start = (Get-Location).Path
                 Set-Location -LiteralPath $Root
                 try {
-                    $line = '.\bolt.ps1 '
+                    $line = $Line
                     $result = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
                 } finally {
                     Set-Location -LiteralPath $start
@@ -205,6 +205,38 @@ Describe 'Project root with square brackets is rejected up front' -Tag 'Core' {
         It 'offers no task names for a root with brackets' {
             $root = New-BracketProject -Parent "cbr-$(Get-Random)" -Leaf '[demo]'
             Get-CompletionTexts -Root $root | Should -Not -Contain 'hello'
+        }
+
+        # Early return 1: the command path has no bracket (.\bolt.ps1), but the folder it resolves to does.
+        # The core tasks (check, check-index) are listed from bolt.ps1 itself, so they show a leak that
+        # the project task alone would not.
+        It 'offers no task at all, not even core tasks, when run from inside a root with brackets' {
+            $root = New-BracketProject -Parent "cin-$(Get-Random)" -Leaf '[demo]'
+            $names = Get-CompletionTexts -Root $root
+            $names | Should -Not -Contain 'check'
+            $names | Should -Not -Contain 'check-index'
+            $names | Should -Not -Contain 'hello'
+        }
+
+        It 'offers core and project tasks from the parent folder for a command path without brackets (harness control)' {
+            $parent = Split-Path -Parent (New-BracketProject -Parent "cpar-$(Get-Random)" -Leaf 'd')
+            $names = Get-CompletionTexts -Root $parent -Line "& '.\d\bolt.ps1' "
+            $names | Should -Contain 'hello'
+            $names | Should -Contain 'check'
+        }
+
+        # Early return 2: the command path itself holds [ ]. Resolve-Path -Path reads [demo] as a
+        # character class that matches the sibling folder d, so without the early return the completer
+        # would list the sibling's tasks.
+        It 'offers no task from a sibling folder that the bracket path would wildcard-match' {
+            $parent = Join-Path $script:Base "cpath-$(Get-Random)"
+            $null = New-BracketProject -Parent (Split-Path -Leaf $parent) -Leaf '[demo]'
+            $null = New-BracketProject -Parent (Split-Path -Leaf $parent) -Leaf 'd'
+            Set-Content -LiteralPath (Join-Path $parent 'd' '.build' 'Invoke-Sibling.ps1') -Value "# TASK: sibling-task`n# DESCRIPTION: sibling`nexit 0`n"
+            $names = Get-CompletionTexts -Root $parent -Line "& '.\[demo]\bolt.ps1' "
+            $names | Should -Not -Contain 'sibling-task'
+            $names | Should -Not -Contain 'check'
+            $names | Should -Not -Contain 'hello'
         }
     }
 }
