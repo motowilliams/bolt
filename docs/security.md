@@ -85,7 +85,7 @@ Bolt protects against directory traversal attacks by validating all paths:
 .\bolt.ps1 -TaskDirectory "tasks;rm -rf /"      # Command injection
 ```
 
-Bolt also stops up front with exit 1 if the project root path contains square brackets (`[` or `]`). The error names the rule and never prints the raw path; `-ShowVersion` still runs, and tab completion returns nothing silently.
+Bolt also stops up front with exit 1 if the project root path contains square brackets (`[` or `]`). Bolt's error message names the rule and does not include the path; `-ShowVersion` still runs, and tab completion returns nothing silently.
 
 ### Task Name Validation
 

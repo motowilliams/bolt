@@ -128,8 +128,8 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Tag: `Core`
 
 - **`tests/BracketProjectRoot.Tests.ps1`** - project root paths containing `[` or `]`
-  - Copies `bolt.ps1` into scratch folders under the temp directory and runs it in child `pwsh` processes: a project root (or parent folder) containing `[` or `]` exits non-zero across task execution, `-ListTasks`, and `-NewTask` (without creating a file), prints the rule without the raw path or a stack trace, still allows `-ShowVersion`, and returns no task names from tab completion
-  - Checks positive controls: normal paths, spaces/dots/hyphens, apostrophes, and fullwidth bracket look-alikes still work
+  - Copies `bolt.ps1` into scratch folders under the temp directory and runs it in child `pwsh` processes: a project root (or parent folder) containing `[` or `]` exits non-zero across task execution, `-ListTasks`, and `-NewTask` (without creating a file), writes Bolt's short rule message (without including the path in the message or a stack trace), still allows `-ShowVersion`, and returns no task names from tab completion
+  - Checks positive controls: normal paths still list, run, and create tasks, and `-ListTasks` still works in roots with spaces/dots/hyphens, apostrophes, or fullwidth bracket look-alikes
   - Tag: `Core`
 
 - **`tests/security/Security.Tests.ps1`** - Security validation tests
